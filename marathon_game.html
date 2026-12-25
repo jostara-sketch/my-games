@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<!--
+  台北馬拉松：衝刺 42.195K（Q版動態競速版）
+  構想與規劃：陳建志
+  程式設計：Gemini
+  © 2026 陳建志
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>台北馬拉松：衝刺 42.195K（Q版動態競速版）</title>
+<meta name="author" content="陳建志" />
+<meta property="og:title" content="台北馬拉松：衝刺 42.195K（Q版動態競速版）" />
+<meta property="og:description" content="選老康、小陳、世喧、大川同場飆速！依能力設定但含隨機爆氣、補水停留與小掉速，戰局瞬息萬變！" />
+<meta property="og:type" content="website" />
+<meta name="theme-color" content="#0b1322" />
+<style>
+  :root {
+    --bg: #08101e;
+    --panel: rgba(11, 19, 34, 0.96);
+    --lime: #a3e635;
+    --cyan: #22d3ee;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ===== TOP HUD ===== */
+  #hud {
+    position: relative;
+    z-index: 20;
+    background: linear-gradient(180deg, rgba(8,16,30,0.98) 0%, rgba(11,19,34,0.92) 100%);
+    border-bottom: 1.5px solid rgba(255,255,255,0.14);
+    padding: 5px 8px 4px;
+    flex-shrink: 0;
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .hud-profile {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #hud-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 78%, #64748b 78%, #475569 100%);
+    border: 2px solid var(--lime);
+    display: block;
+    flex-shrink: 0;
+  }
+  .hud-pname { display: flex; flex-direction: column; line-height: 1.1; }
+  #hud-name { font-size: 13px; font-weight: 900; color: #fff; }
+  #hud-bib { font-size: 10px; font-weight: 800; color: #bef264; font-family: ui-monospace, monospace; }
+
+  .hud-metrics {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+  .metric-box { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+  .metric-label { font-size: 9px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .metric-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 900;
+    font-size: 13.5px;
+    color: #fff;
+    white-space: nowrap;
+  }
+  #hud-pace { font-size: 15.5px; color: #38bdf8; }
+  .hud-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    height: 29px;
+    padding: 0 8px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(30,41,59,0.92);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  .bars-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+    margin-top: 3px;
+  }
+  .bar-wrap { display: flex; align-items: center; gap: 4px; }
+  .bar-tag { font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+  #bar-stamina { background: linear-gradient(90deg, #ef4444, #fbbf24, #22c55e); width: 100%; }
+  #bar-stamina.low { animation: pulseLow 0.55s infinite alternate; }
+  @keyframes pulseLow { from { opacity: 1; } to { opacity: 0.5; } }
+  #bar-water { background: linear-gradient(90deg, #38bdf8, #06b6d4); width: 100%; }
+  .bar-pct {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 28px;
+    text-align: right;
+  }
+  .mood-pill {
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mini Course Radar Bar */
+  #radar-wrap {
+    margin-top: 3px;
+    width: 100%;
+    height: 24px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  #radar-canvas { display: block; width: 100%; height: 100%; }
+
+  /* Compact Live Standings Strip */
+  #standings-strip {
+    margin-top: 3px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .st-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 2px 5px;
+    border-radius: 7px;
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: background 0.25s, border-color 0.25s, transform 0.2s;
+  }
+  .st-chip.me {
+    background: rgba(163, 230, 53, 0.18);
+    border-color: var(--lime);
+  }
+  .st-chip.flash {
+    animation: rankFlash 0.65s ease;
+  }
+  @keyframes rankFlash {
+    0% { background: rgba(250, 204, 21, 0.5); transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  .st-chip-left { display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; }
+  .st-rank { color: #fde047; font-family: ui-monospace, monospace; }
+  .st-gap { font-size: 9px; font-family: ui-monospace, monospace; color: #cbd5e1; }
+
+  /* ===== STAGE ===== */
+  #stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: #38bdf8;
+  }
+  #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  #slope-badge {
+    position: absolute;
+    top: 8px; left: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    background: rgba(8,16,30,0.86);
+    border: 1.5px solid #cbd5e1;
+    color: #f8fafc;
+    z-index: 10;
+  }
+  #alert-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    background: rgba(225, 29, 72, 0.94);
+    border: 1.5px solid #fecdd3;
+    color: #fff;
+    display: none;
+    z-index: 10;
+    animation: pulseWarn 0.7s infinite alternate;
+  }
+  @keyframes pulseWarn { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+  /* Non-blocking Commentary / Overtake Toast Stack */
+  #toast-stack {
+    position: absolute;
+    top: 36px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    z-index: 14;
+    pointer-events: none;
+    width: 92%;
+    max-width: 440px;
+  }
+  .toast-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 900;
+    background: rgba(8,16,30,0.92);
+    border: 1.5px solid var(--lime);
+    color: #f8fafc;
+    box-shadow: 0 5px 16px rgba(0,0,0,0.38);
+    text-align: center;
+    animation: toastIn 0.22s ease-out;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-6px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  /* ===== AID STATION POPUP (Non-blocking compact card) ===== */
+  #station-overlay {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(95%, 440px);
+    z-index: 30;
+    background: rgba(8, 16, 30, 0.95);
+    border: 2.5px solid #38bdf8;
+    border-radius: 18px;
+    padding: 9px 11px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.58);
+    display: none;
+  }
+  #station-overlay.show { display: block; }
+  .st-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .st-title { font-size: 14.5px; font-weight: 900; color: #7dd3fc; }
+  .st-timer { font-family: ui-monospace, monospace; font-size: 10.5px; color: #fde047; font-weight: 800; }
+  .st-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 7px; }
+  .snack-btn {
+    border-radius: 11px;
+    padding: 6px 4px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(30,41,59,0.96);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.25;
+  }
+  .snack-btn:active { transform: scale(0.94); background: rgba(56,189,248,0.28); }
+  .snack-btn small { font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+
+  /* ===== BOTTOM CONTROLS ===== */
+  #controls {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(20,31,52,0.98) 0%, rgba(8,16,30,0.99) 100%);
+    border-top: 2px solid rgba(255,255,255,0.14);
+    padding: 7px 9px calc(7px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: 1.32fr 1fr;
+    gap: 8px;
+    height: 108px;
+  }
+  #rub-pad {
+    position: relative;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 58%, #0c4a6e 100%);
+    border: 2.5px solid #7dd3fc;
+    box-shadow: 0 4px 0 #082f49, inset 0 2px 12px rgba(255,255,255,0.24);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #rub-pad.active {
+    background: linear-gradient(135deg, #16a34a 0%, #0284c7 100%);
+    border-color: #bef264;
+  }
+  .rub-title {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    pointer-events: none;
+  }
+  .rub-sub { font-size: 10.5px; font-weight: 700; color: #e0f2fe; margin-top: 2px; pointer-events: none; }
+  #rub-heat-bar {
+    position: absolute;
+    bottom: 0; left: 0; height: 6px; width: 0%;
+    background: linear-gradient(90deg, #fde047, #fb923c, #ef4444);
+    pointer-events: none;
+  }
+  #rub-spark {
+    position: absolute;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(250,204,21,0.5) 45%, transparent 72%);
+    transform: translate(-50%, -50%);
+    pointer-events: none; opacity: 0; transition: opacity 0.1s;
+  }
+  .right-pad { display: flex; flex-direction: column; gap: 6px; }
+  .right-top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
+  .ctrl-btn {
+    border-radius: 13px;
+    font-weight: 900;
+    font-size: 13px;
+    border: 2px solid rgba(255,255,255,0.3);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    line-height: 1.08;
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed { transform: translateY(2px); filter: brightness(1.12); }
+  #btn-jump {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    border-color: #fde68a; color: #451a03; box-shadow: 0 3px 0 #78350f;
+  }
+  #btn-slow {
+    background: linear-gradient(180deg, #64748b 0%, #334155 100%);
+    border-color: #cbd5e1; box-shadow: 0 3px 0 #1e293b;
+  }
+  #btn-action {
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(30,41,59,0.92);
+    border: 2px dashed rgba(148,163,184,0.45);
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; touch-action: none; padding: 0 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #btn-action.ready { border-style: solid; color: #0f172a; animation: actionGlow 0.65s infinite alternate; }
+  #btn-action.ready-aid { background: linear-gradient(90deg, #38bdf8, #a3e635); border-color: #fff; }
+  #btn-action.ready-friend { background: linear-gradient(90deg, #fde047, #fb923c); border-color: #fff; }
+  #btn-action.ready-pretty { background: linear-gradient(90deg, #f9a8d4, #fb7185); border-color: #fff; }
+  #btn-action.ready-passer { background: linear-gradient(90deg, #c4b5fd, #67e8f9); border-color: #fff; }
+  @keyframes actionGlow {
+    from { box-shadow: 0 0 0 rgba(255,255,255,0.2); transform: scale(1); }
+    to { box-shadow: 0 0 14px rgba(255,255,255,0.8); transform: scale(1.02); }
+  }
+
+  /* ===== FULL OVERLAYS: SELECTION & CERTIFICATE ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: radial-gradient(circle at 50% 0%, rgba(14,116,144,0.32), rgba(8,16,30,0.97) 68%);
+    backdrop-filter: blur(6px);
+    overflow-y: auto;
+  }
+  .overlay.hidden { display: none; }
+  .panel {
+    width: 100%;
+    max-width: 900px;
+    max-height: 97dvh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 2.5px solid var(--lime);
+    border-radius: 22px;
+    padding: 13px 14px 14px;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.72);
+    text-align: center;
+  }
+  .panel-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .title-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(163,230,53,0.16);
+    border: 1px solid var(--lime);
+    color: #bef264;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .title-sound-btn {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .panel h1 { margin: 2px 0 0; font-size: 21px; font-weight: 900; color: #fff; line-height: 1.2; }
+  .panel p.lead { margin: 4px 0 10px; font-size: 12px; color: #cbd5e1; line-height: 1.38; }
+
+  /* 4-Runner Selection Grid: 2x2 mobile, 4-col desktop */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+  @media (min-width: 780px) {
+    .char-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .char-card {
+    background: rgba(20, 30, 48, 0.96);
+    border: 2.5px solid rgba(255,255,255,0.16);
+    border-radius: 16px;
+    padding: 7px 7px 9px;
+    cursor: pointer;
+    transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .char-card:active { transform: scale(0.98); }
+  .char-card.selected {
+    border-color: var(--lime);
+    background: linear-gradient(180deg, rgba(163,230,53,0.16) 0%, rgba(14,165,233,0.14) 100%);
+    box-shadow: 0 0 22px rgba(163,230,53,0.45);
+    transform: translateY(-2px);
+  }
+  /* Dedicated clean sky-blue canvas — ZERO text/badges overlaid inside */
+  .char-preview {
+    width: 100%;
+    height: 146px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.34);
+    margin-bottom: 7px;
+    display: block;
+    background: #bae6fd;
+  }
+  @media (min-width: 780px) {
+    .char-preview { height: 170px; }
+  }
+  .char-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 2px;
+  }
+  .char-name { font-size: 16px; font-weight: 900; color: #fff; }
+  .char-bib {
+    font-size: 10px;
+    font-weight: 900;
+    font-family: ui-monospace, monospace;
+    background: #ef4444;
+    color: #fff;
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  .char-pace { font-size: 12px; font-weight: 900; color: #38bdf8; margin-bottom: 1px; }
+  .char-trait { font-size: 10px; font-weight: 700; color: #bef264; margin-bottom: 5px; }
+  .char-bars {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 9.5px;
+    color: #cbd5e1;
+  }
+  .mini-stat-row { display: flex; align-items: center; gap: 5px; }
+  .mini-stat-row span { width: 26px; text-align: right; font-weight: 700; }
+  .mini-stat-track {
+    flex: 1; height: 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); overflow: hidden;
+  }
+  .mini-stat-fill { height: 100%; border-radius: 999px; }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin: 0 auto 10px;
+    max-width: 540px;
+  }
+  .mode-btn {
+    border-radius: 13px; padding: 7px 4px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(30,41,59,0.9); color: #e2e8f0;
+    cursor: pointer; font-size: 12px; font-weight: 800; line-height: 1.25;
+  }
+  .mode-btn small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 600; }
+  .mode-btn.selected { border-color: var(--lime); background: rgba(163,230,53,0.18); color: #fff; }
+  .mode-btn.selected small { color: #bef264; }
+
+  .primary-btn {
+    width: 100%;
+    max-width: 540px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(90deg, #a3e635, #22d3ee);
+    color: #0f172a;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #155e75;
+    margin: 0 auto;
+    display: block;
+  }
+  .primary-btn:active { transform: translateY(2px); }
+  .secondary-btn {
+    width: 100%;
+    padding: 10px 8px;
+    border-radius: 13px;
+    border: 2px solid rgba(255,255,255,0.28);
+    background: rgba(30,41,59,0.92);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* Result Certificate */
+  .res-top {
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px; margin: 6px 0 8px;
+    flex-wrap: wrap;
+  }
+  #res-avatar {
+    width: 116px;
+    height: 138px;
+    border-radius: 15px;
+    background: #bae6fd;
+    border: 3px solid #fbbf24;
+    display: block;
+    flex-shrink: 0;
+  }
+  .upset-banner {
+    display: none;
+    margin: 6px 0 8px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, rgba(251,191,36,0.2), rgba(244,63,94,0.22));
+    border: 1.5px solid #fbbf24;
+    color: #fef08a;
+    font-size: 12.5px;
+    font-weight: 900;
+  }
+  .res-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 6px; margin: 6px 0 9px; text-align: left;
+  }
+  @media (min-width: 600px) { .res-grid { grid-template-columns: repeat(4, 1fr); } }
+  .res-stat {
+    background: rgba(30,41,59,0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 11px; padding: 6px 8px;
+  }
+  .res-stat small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+  .res-stat strong { font-size: 13px; color: #fff; font-family: ui-monospace, "PingFang TC", monospace; }
+
+  .table-wrap { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+  .club-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(2, 6, 23, 0.65);
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .club-table th { background: rgba(56,189,248,0.22); color: #7dd3fc; padding: 6px 6px; font-weight: 800; white-space: nowrap; }
+  .club-table td {
+    padding: 6px 6px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-weight: 700;
+    vertical-align: middle;
+  }
+  .club-table td.mono { font-family: ui-monospace, monospace; white-space: nowrap; }
+  .club-table tr.me { background: rgba(163,230,53,0.16); color: #bef264; }
+  .res-btn-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  @media (min-width: 600px) {
+    .res-btn-row { grid-template-columns: 1.4fr 1fr 1.1fr; }
+  }
+  .copy-toast {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #bef264;
+    font-weight: 800;
+    min-height: 16px;
+  }
+
+  /* ===== CREDITS & PAUSE MODAL ===== */
+  .credit-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(34, 211, 238, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .credit-footer span {
+    color: #67e8f9;
+    font-weight: 800;
+  }
+  .pause-panel {
+    max-width: 360px;
+    padding: 20px 18px 16px;
+  }
+  .pause-btn-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HUD -->
+  <header id="hud">
+    <div class="hud-top">
+      <div class="hud-profile">
+        <canvas id="hud-avatar"></canvas>
+        <div class="hud-pname">
+          <span id="hud-name">老康</span>
+          <span id="hud-bib">BIB 08070</span>
+        </div>
+      </div>
+      <div class="hud-metrics">
+        <div class="metric-box">
+          <span class="metric-label">即時配速</span>
+          <span class="metric-val" id="hud-pace">7'00"</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">里程 / 42.195K</span>
+          <span class="metric-val" id="hud-dist">0.00</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">大會時間</span>
+          <span class="metric-val" id="hud-clock">00:00:00</span>
+        </div>
+      </div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="btn-sound" title="音效開關">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="暫停">⏸</button>
+        <button class="icon-btn" id="btn-switch" title="回選單">選單</button>
+      </div>
+    </div>
+
+    <div class="bars-row">
+      <div class="bar-wrap">
+        <span class="bar-tag">⚡體能</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-stamina"></div></div>
+        <span class="bar-pct" id="pct-stamina">100%</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-tag">💧水分</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-water"></div></div>
+        <span class="bar-pct" id="pct-water">100%</span>
+      </div>
+      <div class="mood-pill" id="hud-mood">😄 ★0</div>
+    </div>
+
+    <div id="radar-wrap">
+      <canvas id="radar-canvas"></canvas>
+    </div>
+
+    <div id="standings-strip"></div>
+  </header>
+
+  <!-- GAME STAGE -->
+  <div id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="slope-badge">平路 0%</div>
+    <div id="alert-badge">💧 口渴! 體能下降加快</div>
+    <div id="toast-stack"></div>
+
+    <!-- AID STATION OVERLAY (non-blocking bottom card) -->
+    <div id="station-overlay">
+      <div class="st-head">
+        <div class="st-title" id="st-title">🥤 4K 補給站</div>
+        <div class="st-timer" id="st-timer">停站 00:00 (+00:00:00)</div>
+      </div>
+      <div class="st-grid">
+        <button class="snack-btn" id="st-sports">💧 運動飲料/水<small>快補 +16體能/+35水</small></button>
+        <button class="snack-btn" id="st-banana">🍌 香蕉能量膠<small>慢補 +32體能/+8水</small></button>
+        <button class="snack-btn" id="st-salt">🧂 鹽錠補給<small>+22體能 降疲勞</small></button>
+      </div>
+      <button class="primary-btn" id="st-go">🏃 立刻出發繼續衝！</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTROLS -->
+  <div id="controls">
+    <div id="rub-pad">
+      <div class="rub-title">⇄ 來回摩擦 / 連點加速</div>
+      <div class="rub-sub" id="rub-sub">最快可衝 4'10"/km (下坡更快)</div>
+      <div id="rub-heat-bar"></div>
+      <div id="rub-spark"></div>
+    </div>
+    <div class="right-pad">
+      <div class="right-top-row">
+        <button class="ctrl-btn" id="btn-jump">🦘<br>跳躍</button>
+        <button class="ctrl-btn" id="btn-slow">🐌<br>慢跑</button>
+      </div>
+      <button id="btn-action">附近無互動目標</button>
+    </div>
+  </div>
+</div>
+
+<!-- START / CHARACTER SELECTION OVERLAY -->
+<div class="overlay" id="title-overlay">
+  <div class="panel">
+    <div class="panel-top-bar">
+      <div class="title-badge">臺北馬拉松 42.195K • Q版動態競速版</div>
+      <button class="icon-btn title-sound-btn" id="btn-sound-title">🔊</button>
+    </div>
+    <h1>選擇你的跑友，衝破 42.195K！</h1>
+    <p class="lead">同場跑友依能力競速，但含隨機爆氣、補水停留與小掉速，戰局瞬息萬變！</p>
+    <div class="char-grid" id="char-grid"></div>
+    <div class="mode-grid">
+      <button class="mode-btn" data-mode="fast">⚡ 3分鐘快玩版<small>節奏超爽快</small></button>
+      <button class="mode-btn selected" data-mode="standard">🏃 5分鐘標準版<small>推薦體驗</small></button>
+      <button class="mode-btn" data-mode="endurance">🔥 8分鐘耐力版<small>完整沉浸</small></button>
+    </div>
+    <button class="primary-btn" id="btn-start">開始起跑！ GO</button>
+    <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="overlay hidden" id="pause-overlay">
+  <div class="panel pause-panel">
+    <div class="title-badge">賽事暫停中</div>
+    <h1>休息一下，喝口水吧！</h1>
+    <div class="pause-btn-stack">
+      <button class="primary-btn" id="btn-resume">▶ 繼續比賽</button>
+      <button class="secondary-btn" id="btn-pause-restart">🔄 重新開始</button>
+      <button class="secondary-btn" id="btn-pause-menu">🏠 返回選角</button>
+    </div>
+    <div class="credit-footer">構想與規劃：<span>陳建志</span> ｜ 程式設計：<span>Gemini</span></div>
+  </div>
+</div>
+
+<!-- RESULT / CERTIFICATE OVERLAY -->
+<div class="overlay hidden" id="result-overlay">
+  <div class="panel">
+    <div class="title-badge" id="res-stamp">臺北馬拉松 數位完賽證明</div>
+    <h1 id="res-heading">🏅 恭喜衝破 42.195K！</h1>
+    <div class="upset-banner" id="upset-banner"></div>
+    <div class="res-top">
+      <canvas id="res-avatar"></canvas>
+      <div style="text-align:left;max-width:320px;">
+        <div style="font-size:21px;font-weight:900;color:#fff" id="res-runner-name">老康</div>
+        <div style="font-size:12px;font-weight:800;color:#bef264;font-family:monospace" id="res-runner-bib">BIB 08070</div>
+        <div style="font-size:13px;color:#fde047;font-weight:900;margin-top:3px" id="res-medal">破三神人</div>
+        <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px" id="res-coach">配速穩定！</div>
+      </div>
+    </div>
+    <div class="res-grid">
+      <div class="res-stat"><small>大會時間</small><strong id="res-clock">02:56:14</strong></div>
+      <div class="res-stat"><small>均速 / 最快</small><strong id="res-pace">4'10" / 3'58"</strong></div>
+      <div class="res-stat"><small>模式 / 剩餘體能</small><strong id="res-mode-stam">5分鐘 / 68%</strong></div>
+      <div class="res-stat"><small>補給 / 星星 / 互動</small><strong id="res-extras">3站 / 8★ / 4次</strong></div>
+    </div>
+
+    <div style="text-align:left;font-size:12px;font-weight:900;color:#7dd3fc;margin-bottom:4px">🏆 跑團同場競速最終戰績表</div>
+    <div class="table-wrap">
+      <table class="club-table">
+        <thead>
+          <tr>
+            <th>名次</th>
+            <th>跑者</th>
+            <th>完賽時間</th>
+            <th>均速</th>
+            <th>⚡極速</th>
+            <th>補水</th>
+            <th>賽況短評</th>
+          </tr>
+        </thead>
+        <tbody id="club-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="res-btn-row">
+      <button class="primary-btn" id="btn-replay" style="max-width:none">再戰一場（重新隨機賽況）</button>
+      <button class="secondary-btn" id="btn-reselect">更換跑友</button>
+      <button class="secondary-btn" id="btn-copy">📋 複製戰績分享給跑友</button>
+    </div>
+    <div class="copy-toast" id="copy-toast"></div>
+    <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CONSTANTS & 4 EXACT CLUB RUNNERS
+     ========================================================= */
+  const TOTAL_KM = 42.195;
+  const CUTOFF_GAME_SEC = 6 * 3600;
+  const PX_PER_KM = 1120;
+
+  const MODES = {
+    fast:      { label: '3分鐘快玩版', targetDurationSec: 180 },
+    standard:  { label: '5分鐘標準版', targetDurationSec: 300 },
+    endurance: { label: '8分鐘耐力版', targetDurationSec: 480 }
+  };
+
+  // Safe local chibi drawing bounds (strictly enforced!)
+  const CHIBI_BOUNDS = { w: 104, h: 152, top: -142, bot: 10 };
+
+  const RUNNERS = [
+    {
+      id: 'laokang',
+      name: '老康',
+      short: '康',
+      bib: '08070',
+      maxPaceSec: 250,        // 4'10"/km
+      downhillPaceSec: 238,
+      maxKmh: 3600 / 250,
+      downMaxKmh: 3600 / 238,
+      staminaStat: 92,
+      stabilityStat: 88,
+      drainMult: 0.86,
+      uphillMult: 0.88,
+      lateFadeKm: 35,
+      accent: '#38bdf8',
+      traitText: '極佳 • 穩定輸出',
+      speedBar: 84,
+      chatLines: ['節奏穩住，別急！', '墨鏡戴起來最帥！', '前面水站一起補！'],
+      style: {
+        role: 'laokang', gender: 'M', age: 'middle', skin: '#cf976b', skinHi: '#e2b189',
+        capColor: '#f8fafc', capBack: false, emblem: true, capUp: false,
+        sunglasses: true, glasses: false,
+        shortSleeve: true, vestColor: '#0284c7', vestTrim: '#fde047',
+        wristband: true, watchColor: '#f8fafc', watchBezel: '#cbd5e1',
+        shortsColor: '#0f172a', tights: false, stripedShorts: false,
+        belt: true, socksColor: '#334155', shoeColor: '#0ea5e9', shoeStripe: '#fde047'
+      }
+    },
+    {
+      id: 'xiaochen',
+      name: '小陳',
+      short: '陳',
+      bib: '12402',
+      maxPaceSec: 245,        // 4'05"/km
+      downhillPaceSec: 233,
+      maxKmh: 3600 / 245,
+      downMaxKmh: 3600 / 233,
+      staminaStat: 80,
+      stabilityStat: 52,
+      drainMult: 1.08,
+      uphillMult: 1.12,
+      lateFadeKm: 26,
+      accent: '#f97316',
+      traitText: '前段爆發 • 後段易掉速',
+      speedBar: 90,
+      chatLines: ['先衝一波再說！', '26K後記得補膠…', '大腿有點緊啦哈哈'],
+      style: {
+        role: 'xiaochen', gender: 'M', age: 'middle', skin: '#c98e62', skinHi: '#dca880',
+        capColor: '#475569', capBack: true, emblem: false, capUp: false,
+        sunglasses: false, glasses: false,
+        shortSleeve: false, vestColor: '#2563eb', vestTrim: '#cbd5e1',
+        wristband: false, watchColor: '#f8fafc', watchBezel: '#cbd5e1',
+        shortsColor: '#0f172a', tights: true, tightsLogo: '#ef4444', stripedShorts: false,
+        belt: false, socksColor: '#e2e8f0', shoeColor: '#f8fafc', shoeStripe: '#ef4444'
+      }
+    },
+    {
+      id: 'shixuan',
+      name: '世喧',
+      short: '喧',
+      bib: '08229',
+      maxPaceSec: 235,        // 3'55"/km
+      downhillPaceSec: 223,
+      maxKmh: 3600 / 235,
+      downMaxKmh: 3600 / 223,
+      staminaStat: 90,
+      stabilityStat: 93,
+      drainMult: 0.90,
+      uphillMult: 0.90,
+      lateFadeKm: 36,
+      accent: '#a855f7',
+      traitText: '頂尖 • 飛毛腿擔當',
+      speedBar: 98,
+      chatLines: ['核心收緊步頻帶起來！', '這配速超爽的！', '終點見準備破PB！'],
+      style: {
+        role: 'shixuan', gender: 'M', age: 'adult', skin: '#d49d75', skinHi: '#e5b693',
+        capColor: '#ffffff', capBack: false, emblem: false, capUp: true,
+        sunglasses: false, glasses: false,
+        shortSleeve: false, vestColor: null, vestTrim: null,
+        wristband: false, watchColor: '#334155', watchBezel: '#94a3b8',
+        shortsColor: '#0f172a', tights: true, stripedShorts: true,
+        belt: false, socksColor: '#ffffff', shoeColor: '#0d9488', shoeStripe: '#99f6e4'
+      }
+    },
+    {
+      id: 'dachuan',
+      name: '大川',
+      short: '川',
+      bib: '0769',
+      maxPaceSec: 260,        // 4'20"/km
+      downhillPaceSec: 248,
+      maxKmh: 3600 / 260,
+      downMaxKmh: 3600 / 248,
+      staminaStat: 96,
+      stabilityStat: 97,
+      drainMult: 0.72,
+      uphillMult: 0.74,
+      lateFadeKm: 39,
+      accent: '#22c55e',
+      traitText: '鐵肺續航 • 超穩神人',
+      speedBar: 76,
+      chatLines: ['穩穩跑就是快！', '呼吸放慢享受風景', '體力超滿隨時加速！'],
+      style: {
+        role: 'dachuan', gender: 'M', age: 'middle', skin: '#dca97c', skinHi: '#edc29c',
+        capColor: '#111827', capBack: true, emblem: false, capUp: false,
+        sunglasses: false, glasses: true,
+        shortSleeve: false, vestColor: null, vestTrim: null,
+        wristband: false, watchColor: '#0f172a', watchBezel: '#475569',
+        shortsColor: '#111827', tights: false, stripedShorts: false,
+        belt: true, socksColor: '#0d9488', shoeColor: '#64748b', shoeStripe: '#bef264'
+      }
+    }
+  ];
+
+  let selectedId = 'laokang';
+  let currentMode = 'standard';
+  const getSelectedRunner = () => RUNNERS.find(r => r.id === selectedId) || RUNNERS[0];
+  const getTimeScale = () => (TOTAL_KM * 265) / MODES[currentMode].targetDurationSec;
+
+  /* =========================================================
+     2. WEB AUDIO API SFX
+     ========================================================= */
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let soundOn = true;
+
+  function unlockAudio() {
+    if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function tone(freq, type = 'sine', dur = 0.09, vol = 0.07, delay = 0, freqEnd = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+      gain.gain.setValueAtTime(vol, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + dur);
+    } catch (e) {}
+  }
+  const SFX = {
+    select:   () => { tone(523, 'sine', 0.06, 0.07, 0); tone(784, 'triangle', 0.11, 0.07, 0.05); },
+    step:     () => tone(108 + Math.random() * 28, 'triangle', 0.035, 0.02, 0, 56),
+    jump:     () => tone(260, 'sine', 0.14, 0.08, 0, 620),
+    star:     () => { tone(880, 'sine', 0.06, 0.07, 0); tone(1320, 'triangle', 0.13, 0.07, 0.05); },
+    stumble:  () => tone(180, 'sawtooth', 0.14, 0.06, 0, 72),
+    gulp:     () => { tone(360, 'sine', 0.06, 0.08, 0, 520); tone(460, 'sine', 0.07, 0.07, 0.07, 640); },
+    clap:     () => { tone(420, 'square', 0.04, 0.04, 0, 180); tone(580, 'triangle', 0.09, 0.06, 0.04); },
+    whoosh:   () => tone(300, 'sine', 0.16, 0.05, 0, 680),
+    surge:    () => { tone(523, 'triangle', 0.08, 0.06, 0); tone(659, 'triangle', 0.08, 0.06, 0.06); tone(987, 'triangle', 0.14, 0.07, 0.12); },
+    cheer:    () => { tone(523, 'triangle', 0.07, 0.05, 0); tone(659, 'triangle', 0.07, 0.05, 0.05); tone(784, 'triangle', 0.11, 0.05, 0.1); },
+    pretty:   () => { tone(784, 'sine', 0.07, 0.06, 0); tone(1046, 'sine', 0.08, 0.06, 0.05); tone(1318, 'sine', 0.13, 0.06, 0.11); },
+    finish:   () => [523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,'triangle',0.19,0.08,i*0.08)),
+    cutoff:   () => [330,293,261,220].forEach((f,i)=>tone(f,'sine',0.2,0.08,i*0.13))
+  };
+
+  /* =========================================================
+     3. ELEVATION & SLOPES
+     ========================================================= */
+  function smoothStep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function hill(km, a, peak, b, h) {
+    if (km <= a || km >= b) return 0;
+    if (km <= peak) return h * smoothStep((km - a) / (peak - a));
+    return h * (1 - smoothStep((km - peak) / (b - peak)));
+  }
+  function getElevationPx(km) {
+    return hill(km, 13.5, 14.9, 16.4, 56) +
+           hill(km, 23.0, 24.5, 26.2, 68) +
+           hill(km, 30.2, 31.8, 33.4, 78) +
+           hill(km, 36.8, 37.9, 39.0, 42);
+  }
+  function getSlope(km) {
+    const d = 0.05;
+    return (getElevationPx(km + d) - getElevationPx(km - d)) / (2 * d * PX_PER_KM);
+  }
+
+  /* =========================================================
+     4. ZERO-CROPPING Q-VERSION CHIBI DRAWING ENGINE
+        Strict local bounds: y in [-142, 10], x in [-52, 52]
+     ========================================================= */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawChibiCharacter(ctx, runnerData, opts = {}) {
+    const {
+      x = 0, y = 0, scale = 1, phase = 0, speedRatio = 0.7,
+      lean = 0.05, facing = 1, view = 'side', expr = 'smile',
+      bib = '', nameBadge = null, badgeColor = 'rgba(15,23,42,0.88)',
+      speechBubble = null, isSpectator = false, wave = false, holdBoard = null,
+      showShadow = true, showAura = false, tired = false
+    } = opts;
+
+    const style = runnerData.style || runnerData;
+    const isFront = view === 'front';
+    const isKid = style.age === 'kid';
+    const isSenior = style.age === 'senior';
+    const isFemale = style.gender === 'F';
+    const s = scale * (isKid ? 0.78 : 1);
+    const blink = Math.sin(phase * 0.23 + (bib ? bib.length * 1.9 : 2)) > 0.968;
+    const swing = (isSpectator || isFront) ? Math.sin(phase) * 0.12 : Math.sin(phase) * (0.42 + speedRatio * 0.42);
+    const bounce = isFront ? Math.abs(Math.sin(phase)) * 2.5 : (isSpectator ? Math.abs(Math.sin(phase * 0.9)) * 3 : Math.abs(Math.sin(phase * 2)) * 3);
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (showShadow) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2 * s, 25 * s, 6 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (showAura) {
+      const ag = ctx.createRadialGradient(0, -64 * s, 8 * s, 0, -64 * s, 64 * s);
+      ag.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
+      ag.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, -64 * s, 64 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.scale((isFront ? 1 : facing) * s, s);
+    ctx.translate(0, -bounce);
+    ctx.rotate(isFront || isSpectator ? 0 : lean);
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const ink = '#1e293b';
+    const skin = style.skin || '#f1c29b';
+    const skinHi = style.skinHi || 'rgba(255,255,255,0.24)';
+    const shirt = style.shirtColor || '#f8fafc';
+    const shorts = style.shortsColor || '#1e293b';
+
+    function drawLeg(angle, isBack, sideOffset) {
+      ctx.save();
+      ctx.translate(sideOffset, -28);
+      ctx.rotate(isFront ? angle * 0.35 : angle);
+      ctx.fillStyle = style.tights ? shorts : skin;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      rr(ctx, -6, -1, 12, 16, 5);
+      ctx.fill(); ctx.stroke();
+
+      if (style.tightsLogo && !isBack) {
+        ctx.fillStyle = style.tightsLogo;
+        ctx.beginPath(); ctx.arc(2.5, 11, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      // Calf + sock
+      ctx.translate(0, 13);
+      ctx.rotate(isFront || isSpectator ? 0 : Math.max(0, -angle * 0.35) + 0.08);
+      ctx.fillStyle = skin;
+      rr(ctx, -5, -1, 10, 12, 4);
+      ctx.fill(); ctx.stroke();
+      if (style.socksColor) {
+        ctx.fillStyle = style.socksColor;
+        rr(ctx, -5.2, 4.5, 10.4, 6.5, 2);
+        ctx.fill(); ctx.stroke();
+      }
+      // Shoe (lands right at y = 0!)
+      ctx.translate(0, 10);
+      ctx.fillStyle = style.shoeColor || '#0ea5e9';
+      ctx.beginPath();
+      ctx.moveTo(-6, -1);
+      ctx.lineTo(isFront ? 8.5 : 11.5, -0.5);
+      ctx.quadraticCurveTo(isFront ? 11.5 : 14.5, 2.5, isFront ? 9 : 11.5, 5.5);
+      ctx.lineTo(-6.5, 5.5);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-5.5, 2.8, isFront ? 14 : 16, 2);
+      ctx.strokeStyle = style.shoeStripe || '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-1, 0.2); ctx.lineTo(6, 2.6); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArm(angle, isFrontArm) {
+      ctx.save();
+      ctx.translate(isFrontArm ? 14.5 : -14.5, -57);
+      if (isSpectator && wave && isFrontArm) {
+        ctx.rotate(-2.1 + Math.sin(phase * 1.8) * 0.32);
+      } else if (isFront) {
+        ctx.rotate(isFrontArm ? -0.35 + angle : 0.35 - angle);
+      } else {
+        ctx.rotate(angle);
+      }
+      ctx.fillStyle = style.shortSleeve ? shirt : skin;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      rr(ctx, -4.6, -1, 9.2, 15, 4);
+      ctx.fill(); ctx.stroke();
+      if (style.shortSleeve) {
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-3.8, 5, 7.6, 3);
+      }
+      ctx.translate(0, 12);
+      ctx.rotate(isFront ? (isFrontArm ? -0.5 : 0.5) : (isSpectator ? -0.35 : -0.88));
+      ctx.fillStyle = skin;
+      rr(ctx, -4.2, -1, 8.4, 12, 3.8);
+      ctx.fill(); ctx.stroke();
+      if (style.wristband && !isFrontArm) {
+        ctx.fillStyle = '#ec4899'; ctx.fillRect(-4.3, 6, 8.6, 3.8);
+        ctx.fillStyle = '#22d3ee'; ctx.fillRect(-4.3, 7.4, 3.8, 2.4);
+      }
+      if (style.watchColor && isFrontArm) {
+        ctx.fillStyle = style.watchColor;
+        ctx.fillRect(-4.5, 5, 9, 3.6);
+        ctx.beginPath(); ctx.arc(0, 6.8, 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = style.watchBezel || '#94a3b8'; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 6.8, 1.9, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a'; ctx.fill();
+      }
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(0, 11.5, 4.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Back limbs
+    if (!isFront) {
+      drawArm(-swing * 0.85, false);
+      drawLeg(-swing, true, -3.5);
+    } else {
+      drawLeg(-swing * 0.6, true, -7.5);
+      drawLeg(swing * 0.6, false, 7.5);
+    }
+
+    // Ponytail behind head
+    if (isFemale && style.ponytail) {
+      ctx.save();
+      ctx.translate(isFront ? 19 : -20, -92);
+      ctx.rotate(isFront ? 0.35 : (Math.sin(phase) * 0.2 + 0.14));
+      ctx.fillStyle = style.hairColor || '#3b0764';
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(isFront ? 16 : -18, 6, isFront ? 12 : -14, 26);
+      ctx.quadraticCurveTo(isFront ? 3 : -3, 16, 0, 4);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = style.scrunchie || '#fb7185';
+      ctx.beginPath(); ctx.arc(0, 2, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Torso (-62 to -24)
+    ctx.save();
+    const torsoW = style.broad ? 34 : 29;
+    ctx.fillStyle = shirt; ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+    rr(ctx, -torsoW / 2, -62, torsoW, 34, 8.5);
+    ctx.fill(); ctx.stroke();
+
+    // Taipei Marathon white/blue/purple singlet patterns
+    if (['laokang','xiaochen','shixuan','dachuan'].includes(style.role)) {
+      ctx.save();
+      rr(ctx, -torsoW / 2 + 1.5, -60.5, torsoW - 3, 31, 7);
+      ctx.clip();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-18, -62, 36, 34);
+      ctx.strokeStyle = style.role === 'dachuan' ? '#6366f1' : '#0284c7';
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(-10, -58); ctx.lineTo(-3, -49); ctx.lineTo(-10, -41);
+      ctx.moveTo(4, -59); ctx.lineTo(10, -47);
+      ctx.moveTo(-3, -47); ctx.lineTo(7, -37);
+      ctx.stroke();
+      if (style.role === 'dachuan') {
+        ctx.fillStyle = '#7e22ce';
+        ctx.font = 'bold 5.5px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('走50馬', 0, -53);
+      }
+      ctx.restore();
+    }
+
+    // Hydration Vest (老康 blue/yellow, 小陳 blue/grey)
+    if (style.vestColor) {
+      ctx.fillStyle = style.vestColor; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      rr(ctx, -14, -61.5, 8.5, 26, 3); ctx.fill(); ctx.stroke();
+      rr(ctx, 5.5, -61.5, 8.5, 26, 3); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = style.vestTrim || '#fde047'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-9.8, -60); ctx.lineTo(-9.8, -37);
+      ctx.moveTo(9.8, -60); ctx.lineTo(9.8, -37);
+      ctx.moveTo(-5.5, -51); ctx.lineTo(5.5, -51);
+      ctx.moveTo(-5.5, -44); ctx.lineTo(5.5, -44);
+      ctx.stroke();
+    }
+
+    // Skirt or Shorts
+    if (style.skirt) {
+      ctx.fillStyle = shorts; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -34); ctx.lineTo(14, -34); ctx.lineTo(19, -21); ctx.lineTo(-19, -21);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = shorts; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      rr(ctx, -torsoW / 2, -35, torsoW, 12, 4);
+      ctx.fill(); ctx.stroke();
+    }
+    if (style.belt) {
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-15, -36, 30, 4.2);
+    }
+
+    // Bib number on singlet
+    if (bib) {
+      ctx.save();
+      ctx.translate(0, -39);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = ink; ctx.lineWidth = 1.4;
+      rr(ctx, -11, -6.8, 22, 13.6, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-10, 2, 20, 3.8);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 6.8px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(bib, 0, 0.8);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (!isFront) {
+      drawLeg(swing, false, 3.5);
+      drawArm(swing * 0.85, true);
+    } else {
+      drawArm(-swing * 0.3, false);
+      drawArm(swing * 0.3, true);
+    }
+
+    // ===== BIG EXPRESSIVE HEAD (center y = -88, radius 26, top of skull -114) =====
+    ctx.save();
+    ctx.translate(0, -88);
+
+    // Ears
+    ctx.fillStyle = skin; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(-26, 2, 5.8, 0, Math.PI * 2);
+    ctx.arc(26, 2, 5.8, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Head shape
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 26, 24.5, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Highlight & rosy cheeks
+    ctx.fillStyle = skinHi;
+    ctx.beginPath();
+    ctx.ellipse(-6, -9, 11, 5.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isFemale ? 'rgba(251,113,133,0.48)' : 'rgba(244,63,94,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(-13, 8, 5.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(13, 8, 5.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair / Age cues
+    const hair = style.hairColor || '#1e293b';
+    if (style.bob) {
+      ctx.fillStyle = hair; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(-22, 4, 9, 0, Math.PI * 2); ctx.arc(22, 4, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (style.perm) {
+      ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      for (let i = -20; i <= 20; i += 10) { ctx.beginPath(); ctx.arc(i, -19, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    } else if (!style.capColor && !style.visor && !style.headband) {
+      ctx.fillStyle = isSenior ? '#e2e8f0' : hair;
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -8, 25, Math.PI * 1.04, Math.PI * 1.96);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (style.spiky) {
+        ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(-8, -34); ctx.lineTo(-1, -24); ctx.lineTo(8, -33); ctx.lineTo(14, -22);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // Caps / Visors / Headbands (top peaks at local y = -126..-132, strictly inside [-142, 10])
+    if (style.capColor) {
+      ctx.fillStyle = style.capColor; ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(0, -7, 26.8, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Brim
+      ctx.beginPath();
+      if (style.capBack) {
+        ctx.moveTo(-22, -8); ctx.lineTo(-37, -3.5); ctx.lineTo(-24, -14.5); ctx.closePath();
+      } else if (style.capUp) {
+        ctx.moveTo(16, -10); ctx.lineTo(35, -18); ctx.lineTo(22, -20); ctx.closePath();
+      } else if (isFront) {
+        ctx.moveTo(-20, -10); ctx.quadraticCurveTo(0, -19, 20, -10); ctx.lineTo(16, -7); ctx.lineTo(-16, -7); ctx.closePath();
+      } else {
+        ctx.moveTo(18, -8.5); ctx.lineTo(36, -6.5); ctx.lineTo(23, -15); ctx.closePath();
+      }
+      ctx.fill(); ctx.stroke();
+
+      if (style.capBack) {
+        ctx.strokeStyle = style.role === 'dachuan' ? '#475569' : '#94a3b8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, -10, 7, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+      }
+      if (style.emblem) {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(isFront ? 0 : 4, -21, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(isFront ? 0 : 4, -21, 2.1, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (style.visor) {
+      ctx.fillStyle = style.visor; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-23, -12); ctx.lineTo(30, -9); ctx.lineTo(24, -17); ctx.lineTo(-23, -16);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (style.headband) {
+      ctx.fillStyle = style.headband; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.fillRect(-25, -17, 50, 7); ctx.strokeRect(-25, -17, 50, 7);
+    }
+
+    // Mustache / Stubble for uncle
+    if (style.mustache) {
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.ellipse(-4, 7.5, 4, 2, -0.2, 0, Math.PI * 2); ctx.ellipse(4, 7.5, 4, 2, 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // ===== EYES & EYEWEAR =====
+    const exL = isFront ? -9.5 : -6;
+    const exR = isFront ? 9.5 : 11;
+    if (style.sunglasses) {
+      const sg = ctx.createLinearGradient(-15, -5, 18, 6);
+      sg.addColorStop(0, '#059669');
+      sg.addColorStop(0.5, '#06b6d4');
+      sg.addColorStop(1, '#7e22ce');
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-25, -1.5); ctx.lineTo(-14, -1.5); ctx.stroke();
+      ctx.fillStyle = sg; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+      rr(ctx, exL - 9, -6, 17, 10.5, 4); ctx.fill(); ctx.stroke();
+      rr(ctx, exR - 8, -6, 17, 10.5, 4); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(exL + 8, -2); ctx.lineTo(exR - 8, -2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(exL - 4, -3.5); ctx.lineTo(exL + 2, 2.5); ctx.moveTo(exR - 3, -3.5); ctx.lineTo(exR + 3, 2.5); ctx.stroke();
+    } else {
+      if (blink) {
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(exL - 4.5, 0.5); ctx.lineTo(exL + 4.5, 0.5); ctx.moveTo(exR - 4.5, 0.5); ctx.lineTo(exR + 4.5, 0.5); ctx.stroke();
+      } else {
+        for (const ex of [exL, exR]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.ellipse(ex, 0.5, 4.1, 5.4, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(ex + 1.3, -1.5, 1.7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ex - 1.1, 2.0, 0.9, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // Eyebrows
+      ctx.strokeStyle = isSenior ? '#94a3b8' : ink; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      if (expr === 'grit' || tired) {
+        ctx.moveTo(exL - 5, -9.5); ctx.lineTo(exL + 4.5, -7.2);
+        ctx.moveTo(exR - 4.5, -7.2); ctx.lineTo(exR + 5, -9.5);
+      } else {
+        ctx.moveTo(exL - 5, -8.2); ctx.lineTo(exL + 4.5, -9.2);
+        ctx.moveTo(exR - 4.5, -9.2); ctx.lineTo(exR + 5, -8.2);
+      }
+      ctx.stroke();
+
+      // 大川 CLEAR TRANSPARENT black-frame glasses
+      if (style.glasses) {
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.3;
+        ctx.fillStyle = 'rgba(224,242,254,0.2)';
+        rr(ctx, exL - 8.5, -6.5, 16, 12.2, 2.5); ctx.fill(); ctx.stroke();
+        rr(ctx, exR - 7.5, -6.5, 16, 12.2, 2.5); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(exL + 7.5, -1); ctx.lineTo(exR - 7.5, -1);
+        ctx.moveTo(-25, -2); ctx.lineTo(exL - 8.5, -2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(exR - 2, -4.5); ctx.lineTo(exR + 4, 3); ctx.stroke();
+      }
+    }
+
+    // Mouth
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+    const mx = isFront ? 0 : 2.5;
+    if (tired) {
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath(); ctx.ellipse(mx, 12, 4.8, 3.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (expr === 'grit') {
+      ctx.beginPath(); ctx.moveTo(mx - 5, 11); ctx.lineTo(mx + 5, 11); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(mx, 8.8, 5.8, 0.14 * Math.PI, 0.86 * Math.PI); ctx.stroke();
+    }
+
+    if (tired) {
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-25, -6); ctx.quadraticCurveTo(-30, 3, -25, 5); ctx.quadraticCurveTo(-20, 3, -25, -6); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore(); // head
+
+    if (holdBoard) {
+      ctx.save();
+      ctx.translate(28, -70);
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      rr(ctx, -23, -15, 46, 22, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(holdBoard, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Overhead badge (gameplay only)
+    if (nameBadge) {
+      ctx.save();
+      ctx.font = 'bold 10px sans-serif';
+      const tw = ctx.measureText(nameBadge).width;
+      const bw = tw + 10;
+      const by = y - (isKid ? 104 : 134) * scale;
+      ctx.fillStyle = badgeColor;
+      rr(ctx, x - bw / 2, by - 9, bw, 16, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(nameBadge, x, by + 2.5);
+      ctx.restore();
+    }
+
+    // Comic speech bubble (gameplay AI state)
+    if (speechBubble) {
+      ctx.save();
+      ctx.font = 'bold 10px sans-serif';
+      const tw = ctx.measureText(speechBubble).width;
+      const bw = tw + 12;
+      const by = y - 156 * scale;
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+      rr(ctx, x - bw / 2, by - 10, bw, 18, 9);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+      ctx.fillText(speechBubble, x, by + 2.5);
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================
+     5. GUARANTEED ZERO-CROPPING fitDrawChibi() HELPER
+     ========================================================= */
+  function fitDrawChibi(ctx, width, height, runnerData, opts = {}) {
+    const scale = Math.min((height * 0.76) / CHIBI_BOUNDS.h, (width * 0.78) / CHIBI_BOUNDS.w);
+    const groundY = height * 0.86;
+    drawChibiCharacter(ctx, runnerData, {
+      x: width * 0.5,
+      y: groundY,
+      scale,
+      view: 'front',
+      showShadow: true,
+      bib: runnerData.bib || '',
+      ...opts
+    });
+  }
+
+  const previewCanvases = {};
+  function renderPortraitBox(canvasEl, runnerData, phase, withSky = true) {
+    if (!canvasEl) return;
+    const rect = canvasEl.getBoundingClientRect();
+    if (rect.width < 6 || rect.height < 6) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
+    if (canvasEl.width !== pw || canvasEl.height !== ph) {
+      canvasEl.width = pw; canvasEl.height = ph;
+    }
+    const c = canvasEl.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, rect.width, rect.height);
+
+    if (withSky) {
+      const sky = c.createLinearGradient(0, 0, 0, rect.height);
+      sky.addColorStop(0, '#7dd3fc');
+      sky.addColorStop(0.76, '#e0f2fe');
+      sky.addColorStop(1, '#bae6fd');
+      c.fillStyle = sky; c.fillRect(0, 0, rect.width, rect.height);
+      c.fillStyle = 'rgba(255,255,255,0.72)';
+      c.beginPath();
+      c.arc(rect.width * 0.22, rect.height * 0.18, rect.width * 0.08, 0, Math.PI * 2);
+      c.arc(rect.width * 0.30, rect.height * 0.16, rect.width * 0.09, 0, Math.PI * 2);
+      c.arc(rect.width * 0.78, rect.height * 0.24, rect.width * 0.07, 0, Math.PI * 2);
+      c.fill();
+      const gy = rect.height * 0.86;
+      c.fillStyle = '#64748b'; c.fillRect(0, gy - 2, rect.width, rect.height - gy + 2);
+      c.fillStyle = '#22c55e'; c.fillRect(0, gy - 2, rect.width, 3);
+    }
+
+    fitDrawChibi(c, rect.width, rect.height, runnerData, { phase, view: 'front' });
+  }
+
+  function buildCharSelectionUI() {
+    const grid = document.getElementById('char-grid');
+    grid.innerHTML = '';
+    RUNNERS.forEach(r => {
+      const card = document.createElement('div');
+      card.className = `char-card ${r.id === selectedId ? 'selected' : ''}`;
+      card.dataset.id = r.id;
+      card.innerHTML = `
+        <canvas class="char-preview" id="prev-${r.id}"></canvas>
+        <div class="char-header">
+          <span class="char-name">${r.name}</span>
+          <span class="char-bib">${r.bib}</span>
+        </div>
+        <div class="char-pace">極速 ${formatPace(r.maxPaceSec)}/km</div>
+        <div class="char-trait">${r.traitText}</div>
+        <div class="char-bars">
+          <div class="mini-stat-row"><span>速度</span><div class="mini-stat-track"><div class="mini-stat-fill" style="width:${r.speedBar}%;background:#38bdf8"></div></div></div>
+          <div class="mini-stat-row"><span>體能</span><div class="mini-stat-track"><div class="mini-stat-fill" style="width:${r.staminaStat}%;background:#22c55e"></div></div></div>
+          <div class="mini-stat-row"><span>穩定</span><div class="mini-stat-track"><div class="mini-stat-fill" style="width:${r.stabilityStat}%;background:#fbbf24"></div></div></div>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        unlockAudio(); SFX.select();
+        selectedId = r.id;
+        document.querySelectorAll('.char-card').forEach(el => el.classList.toggle('selected', el.dataset.id === selectedId));
+      });
+      grid.appendChild(card);
+      previewCanvases[r.id] = card.querySelector('canvas');
+    });
+  }
+
+  /* =========================================================
+     6. DYNAMIC UNPREDICTABLE AI RACING ENGINE
+     ========================================================= */
+  let state = 'title';
+  let runner = {
+    km: 0, speedKmh: 10, yOff: 0, vy: 0, grounded: true,
+    stamina: 100, water: 100, saltBuff: 0, stridePhase: 0,
+    stumbleTimer: 0, stepAccum: 0, heartTimer: 0,
+    chattingWith: null, admiring: null, peakPaceSec: 999
+  };
+  let stats = {
+    gameSec: 0, realSec: 0,
+    stationsVisited: 0, totalStationRealSec: 0,
+    friendsChatted: 0, prettyInteracted: 0, passersDone: 0,
+    stars: 0, dodged: 0, lastMilestone: 0,
+    playerSurgeCount: 0, lastRankOrder: ''
+  };
+
+  let aiRacers = [];
+  let stations = [], crowdRunners = [], spectators = [], obstacles = [], stars = [];
+  let floatingTexts = [], confetti = [];
+  let activeStation = null, stationRealSec = 0, stationGameSec = 0;
+  let currentContext = null, camElev = 0, shakeTimer = 0, rubHeat = 0, uiPhase = 0;
+  let lastToastAt = -10, lastOvertakeAt = {};
+
+  function randRange(a, b) { return a + Math.random() * (b - a); }
+
+  function createAIRacer(profile) {
+    // Wide daily form variance so 世喧 doesn't always win and 大川 can shine!
+    const formFactor = randRange(0.92, 1.12);
+    const dailyFadeBias = randRange(0.75, 1.38);
+    const dailySurgeBias = randRange(0.78, 1.48);
+    return {
+      profile,
+      km: randRange(0.0, 0.06),
+      speedKmh: (3600 / profile.maxPaceSec) * formFactor * 0.9,
+      paceSec: profile.maxPaceSec / formFactor,
+      peakPaceSec: profile.maxPaceSec,
+      stamina: randRange(92, 100),
+      formFactor,
+      dailyFadeBias,
+      dailySurgeBias,
+      state: 'steady',
+      stateTimer: randRange(3, 8),
+      driftSeed: Math.random() * 100,
+      noiseOffset: 0,
+      nextNoiseAt: 0,
+      lastStationKm: 0,
+      waterStops: 0,
+      finishSec: null,
+      chatted: false,
+      phase: Math.random() * 6,
+      highlights: [],
+      speechText: null,
+      speechTimer: 0
+    };
+  }
+
+  function stepAIRacer(ai, dt, gameSec, isSimulatingEnd = false) {
+    if (ai.finishSec !== null) return;
+    const p = ai.profile;
+    const timeScale = getTimeScale();
+    const dGameSec = dt * timeScale;
+    const slope = getSlope(ai.km);
+    const isUp = slope > 0.012, isDown = slope < -0.012;
+
+    if (ai.speechTimer > 0) ai.speechTimer -= dt;
+    else ai.speechText = null;
+
+    // 4K Aid Station decision
+    const nextSt = Math.floor(ai.km / 4) * 4;
+    if (nextSt >= 4 && nextSt <= 40 && nextSt > ai.lastStationKm && ai.km >= nextSt) {
+      ai.lastStationKm = nextSt;
+      const stopProb = ai.stamina < 60 ? 0.85 : (p.id === 'shixuan' ? 0.55 : 0.65);
+      if (Math.random() < stopProb) {
+        const longStop = Math.random() < (ai.stamina < 65 ? 0.6 : 0.35);
+        ai.state = 'water_stop';
+        ai.stateTimer = longStop ? randRange(5.0, 10.5) : randRange(1.4, 2.8);
+        ai.waterStops++;
+        ai.stamina = Math.min(100, ai.stamina + (longStop ? 24 : 12));
+        ai.speechText = longStop ? '吃香蕉補水中～' : '抓杯水就衝！';
+        ai.speechTimer = 3.2;
+        if (longStop && !isSimulatingEnd) {
+          pushToast(`💧 ${p.name}在 ${nextSt}K 水站停比較久`, '#7dd3fc', 3.5);
+          ai.highlights.push(`${nextSt}K補水停留`);
+        }
+      }
+    }
+
+    // Continuous organic speed wave + random drift
+    ai.driftSeed += dt * 0.45;
+    if (gameSec >= ai.nextNoiseAt) {
+      ai.nextNoiseAt = gameSec + randRange(40, 140);
+      ai.noiseOffset = randRange(-0.085, 0.095);
+    }
+    const wave = Math.sin(ai.driftSeed) * 0.055 + Math.sin(ai.driftSeed * 2.1 + 1.4) * 0.03;
+
+    // State transitions
+    ai.stateTimer -= dt;
+    if (ai.stateTimer <= 0) {
+      const r = Math.random();
+      const late = ai.km > p.lateFadeKm;
+      const trailingBonus = (p.id === 'dachuan' && ai.km > 18) ? 0.16 : 0;
+
+      if (ai.state === 'water_stop') {
+        ai.state = 'steady'; ai.stateTimer = randRange(5, 11);
+      } else if (ai.km > 28 && r < (p.id === 'dachuan' || p.id === 'laokang' ? 0.18 : 0.09) * ai.dailySurgeBias) {
+        ai.state = 'second_wind';
+        ai.stateTimer = randRange(8, 16);
+        ai.speechText = '第二春爆發！'; ai.speechTimer = 3.0;
+        ai.highlights.push(`${Math.round(ai.km)}K第二春爆發`);
+        if (!isSimulatingEnd) pushToast(`🔥 ${p.name}開啟第二春爆發！`, '#fde047', 4.0);
+      } else if (r < (0.14 + trailingBonus) * ai.dailySurgeBias) {
+        ai.state = 'surge';
+        ai.stateTimer = randRange(7, 15);
+        ai.speechText = '突然加快！'; ai.speechTimer = 2.8;
+        ai.highlights.push(`${Math.round(ai.km)}K突然加速`);
+        if (!isSimulatingEnd) pushToast(`⚡ ${p.name}突然加速，腳感爆棚！`, '#bef264', 4.0);
+      } else if (r < 0.24) {
+        ai.state = 'chatting'; ai.stateTimer = randRange(4.5, 9.0);
+        ai.speechText = '哈囉加油！'; ai.speechTimer = 2.6;
+        ai.highlights.push('跟跑友聊天');
+      } else if (r < 0.32) {
+        ai.state = 'distracted'; ai.stateTimer = randRange(4.0, 7.5);
+        ai.speechText = '看美女喔～'; ai.speechTimer = 2.6;
+        ai.highlights.push('被美女分心');
+      } else {
+        // Fade/cramp risk (highest for 小陳 late, lowest for 大川!)
+        let fadeChance = (p.id === 'xiaochen' && late) ? 0.36 : (p.id === 'dachuan' ? 0.05 : 0.14);
+        fadeChance *= ai.dailyFadeBias;
+        if (r < 0.32 + fadeChance) {
+          ai.state = 'fade'; ai.stateTimer = randRange(6.5, 13.0);
+          ai.speechText = '腳有點硬…'; ai.speechTimer = 2.8;
+          ai.highlights.push(`${Math.round(ai.km)}K小掉速`);
+          if (!isSimulatingEnd && (p.id === 'shixuan' || p.id === 'xiaochen')) {
+            pushToast(`🥵 ${p.name}稍微掉速了！`, '#fda4af', 4.2);
+          }
+        } else {
+          ai.state = 'steady'; ai.stateTimer = randRange(5, 10);
+        }
+      }
+    }
+
+    // Compute pace (sec/km)
+    let pace = (p.maxPaceSec / ai.formFactor) * (1 + wave + ai.noiseOffset);
+    if (isUp) pace *= 1 + (p.uphillMult * 0.09);
+    if (isDown) pace *= 0.94;
+
+    if (ai.state === 'surge') pace *= randRange(0.84, 0.90);
+    else if (ai.state === 'second_wind') pace *= randRange(0.82, 0.88);
+    else if (ai.state === 'chatting') pace = randRange(315, 365);
+    else if (ai.state === 'distracted') pace = randRange(320, 355);
+    else if (ai.state === 'fade') pace *= randRange(1.12, 1.24);
+    else if (ai.state === 'water_stop') pace = 9999;
+
+    // Gentle late stamina drift
+    if (ai.state !== 'water_stop') {
+      ai.stamina = Math.max(20, ai.stamina - dt * 0.45 * p.drainMult * (ai.state === 'surge' ? 1.35 : 1));
+    }
+
+    if (ai.state === 'water_stop') {
+      ai.speedKmh = 0.6;
+    } else {
+      pace = Math.max(210, Math.min(400, pace));
+      ai.paceSec = pace;
+      if (pace < ai.peakPaceSec) ai.peakPaceSec = pace;
+      ai.speedKmh = 3600 / pace;
+    }
+
+    const dKm = (ai.speedKmh / 3600) * dGameSec;
+    ai.km += dKm;
+    ai.phase += dt * (3.8 + ai.speedKmh * 0.65);
+
+    if (ai.km >= TOTAL_KM) {
+      ai.km = TOTAL_KM;
+      ai.finishSec = gameSec;
+    }
+  }
+
+  /* =========================================================
+     7. COURSE ENTITIES & SCENERY
+     ========================================================= */
+  function buildCourse() {
+    aiRacers = RUNNERS.filter(r => r.id !== selectedId).map(createAIRacer);
+    stations = []; crowdRunners = []; spectators = []; obstacles = []; stars = [];
+    floatingTexts = []; confetti = []; lastOvertakeAt = {};
+
+    for (let k = 4; k <= 40; k += 4) stations.push({ km: k, visited: false });
+
+    const runnerTemplates = [
+      { kind: 'pretty', badge: '美女跑者 20s', badgeColor: 'rgba(219,39,119,0.9)', paceKmh: 11.2,
+        style: { gender:'F', age:'young', skin:'#f7d4bc', shirtColor:'#fb7185', shortsColor:'#1e293b', skirt:true, ponytail:true, scrunchie:'#fef08a', hairColor:'#451a03', visor:'#fbcfe8', shoeColor:'#f472b6', shoeStripe:'#fff', socksColor:'#fff' } },
+      { kind: 'woman_mid', badge: '輕熟女 35s', badgeColor: 'rgba(124,58,237,0.88)', paceKmh: 10.6,
+        style: { gender:'F', age:'adult', skin:'#f2ccb2', shirtColor:'#2dd4bf', shortsColor:'#334155', bob:true, hairColor:'#1e1b4b', visor:'#fb7185', shoeColor:'#14b8a6', shoeStripe:'#fff' } },
+      { kind: 'grandma', badge: '活力阿嬤 65+', badgeColor: 'rgba(217,119,6,0.9)', paceKmh: 9.2,
+        style: { gender:'F', age:'senior', skin:'#e8be9e', shirtColor:'#fde047', shortsColor:'#475569', perm:true, visor:'#fbcfe8', shoeColor:'#fb7185', shoeStripe:'#fff' } },
+      { kind: 'young_man', badge: '年輕跑者 20s', badgeColor: 'rgba(2,132,199,0.88)', paceKmh: 12.1,
+        style: { gender:'M', age:'young', skin:'#e5b593', shirtColor:'#38bdf8', shortsColor:'#0f172a', spiky:true, shoeColor:'#fb923c', shoeStripe:'#fff' } },
+      { kind: 'uncle', badge: '中年大叔 50s', badgeColor: 'rgba(22,163,74,0.88)', paceKmh: 10.0,
+        style: { gender:'M', age:'middle', skin:'#d6a078', shirtColor:'#fb923c', broad:true, mustache:true, headband:'#fde047', shortsColor:'#1e293b', shoeColor:'#22c55e', shoeStripe:'#fde047' } },
+      { kind: 'grandpa', badge: '資深阿伯 65+', badgeColor: 'rgba(71,85,105,0.9)', paceKmh: 9.4,
+        style: { gender:'M', age:'senior', skin:'#cfa07d', shirtColor:'#f8fafc', shortsColor:'#1e293b', headband:'#38bdf8', glasses:true, shoeColor:'#64748b', shoeStripe:'#fff' } }
+    ];
+    for (let km = 0.9; km < 41.4; km += 1.35) {
+      const tpl = runnerTemplates[Math.floor(km * 3.7) % runnerTemplates.length];
+      crowdRunners.push({
+        ...tpl, km: +(km + Math.sin(km * 2.1) * 0.16).toFixed(2),
+        lane: (Math.floor(km * 5) % 2 === 0) ? -14 : 11,
+        interacted: false, phase: Math.random() * 6
+      });
+    }
+
+    const boards = ['加油！', '終點有啤酒！', '帥爆了！', '撐住！'];
+    const specTemplates = [
+      { kind: 'kid', badge: '小朋友擊掌', board: '擊掌!',
+        style: { gender:'M', age:'kid', skin:'#f7d4bc', shirtColor:'#38bdf8', shortsColor:'#1e3a8a', capColor:'#ef4444', shoeColor:'#fde047' } },
+      { kind: 'student', badge: '加油學生', board: '加油！',
+        style: { gender:'F', age:'young', skin:'#f5d0b5', shirtColor:'#f8fafc', shortsColor:'#1e293b', skirt:true, ponytail:true, hairColor:'#1e293b', shoeColor:'#f43f5e' } },
+      { kind: 'office', badge: '上班族', board: '終點有啤酒！',
+        style: { gender:'M', age:'adult', skin:'#e2b494', shirtColor:'#cbd5e1', shortsColor:'#334155', glasses:true, shoeColor:'#0f172a' } },
+      { kind: 'grandmaS', badge: '阿嬤加油', board: '撐住！',
+        style: { gender:'F', age:'senior', skin:'#e5ba9a', shirtColor:'#f472b6', shortsColor:'#334155', perm:true, shoeColor:'#94a3b8' } }
+    ];
+    for (let km = 0.65; km < 41.6; km += 1.2) {
+      const tpl = specTemplates[Math.floor(km * 4.3) % specTemplates.length];
+      spectators.push({
+        ...tpl, board: tpl.kind === 'kid' ? '擊掌!' : boards[Math.floor(km * 3) % boards.length],
+        km: +(km + Math.cos(km * 1.9) * 0.12).toFixed(2),
+        interacted: false, phase: Math.random() * 6
+      });
+    }
+
+    const obsKinds = ['cup', 'puddle', 'cone'];
+    for (let km = 1.6; km < 41.2; km += 1.75) {
+      if (stations.some(st => Math.abs(st.km - km) < 0.4)) continue;
+      obstacles.push({ km: +km.toFixed(2), kind: obsKinds[Math.floor(km * 3) % 3], hit: false, dodged: false });
+      stars.push({ km: +km.toFixed(2), yOff: 74, collected: false });
+    }
+  }
+
+  /* =========================================================
+     8. INPUT, AUDIO & RESPONSIVE RESIZE
+     ========================================================= */
+  const input = { slow: false, rubPointerId: null, rubLastX: 0, rubEnergy: 0, lastKeySide: '' };
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const radarCanvas = document.getElementById('radar-canvas');
+  const radarCtx = radarCanvas.getContext('2d');
+  const elRubPad = document.getElementById('rub-pad');
+  const elRubHeat = document.getElementById('rub-heat-bar');
+  const elRubSpark = document.getElementById('rub-spark');
+  const elBtnAction = document.getElementById('btn-action');
+  const elStation = document.getElementById('station-overlay');
+
+  let viewW = 800, viewH = 400;
+  function resizeAll() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      viewW = rect.width; viewH = rect.height;
+      canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const rRect = radarCanvas.parentElement.getBoundingClientRect();
+    if (rRect.width > 0 && rRect.height > 0) {
+      radarCanvas.width = Math.round(rRect.width * dpr); radarCanvas.height = Math.round(rRect.height * dpr);
+      radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+  window.addEventListener('resize', resizeAll);
+  if (window.ResizeObserver) {
+    new ResizeObserver(resizeAll).observe(document.getElementById('stage-wrap'));
+  }
+
+  function addRubImpulse(amount, cx, cy) {
+    unlockAudio();
+    if (state !== 'running') return;
+    input.rubEnergy = Math.min(1.65, input.rubEnergy + amount);
+    rubHeat = Math.min(1, rubHeat + amount * 0.6);
+    elRubPad.classList.add('active');
+    if (cx != null && cy != null) {
+      const r = elRubPad.getBoundingClientRect();
+      elRubSpark.style.left = (cx - r.left) + 'px';
+      elRubSpark.style.top = (cy - r.top) + 'px';
+      elRubSpark.style.opacity = '1';
+    }
+  }
+  elRubPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); elRubPad.setPointerCapture(e.pointerId);
+    input.rubPointerId = e.pointerId; input.rubLastX = e.clientX;
+    addRubImpulse(0.32, e.clientX, e.clientY);
+  });
+  elRubPad.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== input.rubPointerId) return;
+    const dx = Math.abs(e.clientX - input.rubLastX);
+    if (dx > 2) { input.rubLastX = e.clientX; addRubImpulse(Math.min(0.45, dx * 0.012), e.clientX, e.clientY); }
+  });
+  const stopRub = (e) => {
+    if (e.pointerId === input.rubPointerId) {
+      input.rubPointerId = null; elRubPad.classList.remove('active'); elRubSpark.style.opacity = '0';
+    }
+  };
+  elRubPad.addEventListener('pointerup', stopRub);
+  elRubPad.addEventListener('pointercancel', stopRub);
+
+  function triggerJump() {
+    unlockAudio();
+    if (state !== 'running') return;
+    if (runner.grounded) { runner.vy = 480; runner.grounded = false; SFX.jump(); }
+  }
+  const btnJump = document.getElementById('btn-jump');
+  btnJump.addEventListener('pointerdown', (e) => { e.preventDefault(); btnJump.classList.add('pressed'); triggerJump(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => btnJump.addEventListener(ev, () => btnJump.classList.remove('pressed')));
+
+  const btnSlow = document.getElementById('btn-slow');
+  btnSlow.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); input.slow = true; btnSlow.classList.add('pressed'); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => btnSlow.addEventListener(ev, () => { input.slow = false; btnSlow.classList.remove('pressed'); }));
+
+  elBtnAction.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerContextAction(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); triggerJump(); }
+    else if (k === 'arrowdown' || k === 's') input.slow = true;
+    else if (k === 'a' || k === 'arrowleft') { if (input.lastKeySide !== 'L') { input.lastKeySide = 'L'; addRubImpulse(0.34); } }
+    else if (k === 'd' || k === 'arrowright') { if (input.lastKeySide !== 'R') { input.lastKeySide = 'R'; addRubImpulse(0.34); } }
+    else if (k === 'e' || k === 'enter') { if (state === 'running') triggerContextAction(); else if (state === 'station') leaveStation(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowdown' || k === 's') input.slow = false;
+  });
+
+  function toggleSound() {
+    unlockAudio(); soundOn = !soundOn;
+    const ic = soundOn ? '🔊' : '🔇';
+    document.getElementById('btn-sound').textContent = ic;
+    document.getElementById('btn-sound-title').textContent = ic;
+  }
+  document.getElementById('btn-sound').addEventListener('click', toggleSound);
+  document.getElementById('btn-sound-title').addEventListener('click', toggleSound);
+
+  const elPause = document.getElementById('pause-overlay');
+  let stateBeforePause = 'running';
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    unlockAudio();
+    if (state === 'running' || state === 'station') {
+      stateBeforePause = state;
+      state = 'paused';
+      elPause.classList.remove('hidden');
+    } else if (state === 'paused') {
+      state = stateBeforePause;
+      elPause.classList.add('hidden');
+    }
+  });
+  document.getElementById('btn-resume').addEventListener('click', () => {
+    if (state !== 'paused') return;
+    state = stateBeforePause;
+    elPause.classList.add('hidden');
+  });
+  document.getElementById('btn-pause-restart').addEventListener('click', () => {
+    elPause.classList.add('hidden');
+    startGame();
+  });
+  document.getElementById('btn-pause-menu').addEventListener('click', () => {
+    state = 'title';
+    elPause.classList.add('hidden');
+    elStation.classList.remove('show');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+
+  document.getElementById('btn-switch').addEventListener('click', () => {
+    state = 'title'; elPause.classList.add('hidden'); elStation.classList.remove('show');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected'); currentMode = btn.dataset.mode;
+    });
+  });
+  document.getElementById('btn-start').addEventListener('click', () => { unlockAudio(); startGame(); });
+  document.getElementById('btn-replay').addEventListener('click', () => { unlockAudio(); startGame(); });
+  document.getElementById('btn-reselect').addEventListener('click', () => {
+    state = 'title';
+    document.getElementById('result-overlay').classList.add('hidden');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+
+  document.getElementById('st-sports').addEventListener('click', () => takeSnack(35, 16, '💧 +16體能 +35水分'));
+  document.getElementById('st-banana').addEventListener('click', () => takeSnack(8, 32, '🍌 +32體能！'));
+  document.getElementById('st-salt').addEventListener('click', () => { runner.saltBuff = 45; takeSnack(12, 22, '🧂 +22體能 降疲勞！'); });
+  document.getElementById('st-go').addEventListener('click', leaveStation);
+
+  let shareSummaryText = '';
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const el = document.createElement('textarea');
+    el.value = shareSummaryText;
+    document.body.appendChild(el);
+    el.select();
+    try {
+      document.execCommand('copy');
+      document.getElementById('copy-toast').textContent = '✅ 已複製戰績！快貼到 LINE 跑團群組炫耀！';
+    } catch (e) {
+      document.getElementById('copy-toast').textContent = '請手動選取文字複製';
+    }
+    document.body.removeChild(el);
+  });
+
+  /* =========================================================
+     9. GAME FLOW, TOASTS & FINISH FORWARD-SIMULATION
+     ========================================================= */
+  function pushToast(text, borderColor = '#a3e635', minGap = 2.6) {
+    if (stats.realSec - lastToastAt < minGap) return;
+    lastToastAt = stats.realSec;
+    const stack = document.getElementById('toast-stack');
+    const div = document.createElement('div');
+    div.className = 'toast-pill';
+    div.style.borderColor = borderColor;
+    div.textContent = text;
+    stack.appendChild(div);
+    if (stack.children.length > 3) stack.removeChild(stack.firstChild);
+    setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 3200);
+  }
+
+  function startGame() {
+    const p = getSelectedRunner();
+    buildCourse();
+    runner = {
+      km: 0, speedKmh: p.maxKmh * 0.72, yOff: 0, vy: 0, grounded: true,
+      stamina: 100, water: 100, saltBuff: 0, stridePhase: 0,
+      stumbleTimer: 0, stepAccum: 0, heartTimer: 0,
+      chattingWith: null, admiring: null, peakPaceSec: p.maxPaceSec
+    };
+    stats = {
+      gameSec: 0, realSec: 0,
+      stationsVisited: 0, totalStationRealSec: 0,
+      friendsChatted: 0, prettyInteracted: 0, passersDone: 0,
+      stars: 0, dodged: 0, lastMilestone: 0,
+      playerSurgeCount: 0, lastRankOrder: ''
+    };
+    lastToastAt = -10;
+    document.getElementById('toast-stack').innerHTML = '';
+    document.getElementById('copy-toast').textContent = '';
+    document.getElementById('hud-name').textContent = p.name;
+    document.getElementById('hud-bib').textContent = `BIB ${p.bib}`;
+    document.getElementById('rub-sub').textContent = `最快 ${formatPace(p.maxPaceSec)}/km (下坡 ${formatPace(p.downhillPaceSec)})`;
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('result-overlay').classList.add('hidden');
+    elStation.classList.remove('show');
+    state = 'running';
+    camElev = getElevationPx(0);
+    resizeAll();
+    pushToast(`🏁 ${p.name} 起跑！同場跑友今日狀態隨機大洗牌！`, '#a3e635', 0);
+    SFX.surge();
+  }
+
+  function enterStation(st) {
+    state = 'station'; activeStation = st; st.visited = true;
+    stationRealSec = 0; stationGameSec = 0; stats.stationsVisited++;
+    runner.speedKmh = 0;
+    document.getElementById('st-title').textContent = `🥤 ${st.km}K 補給站`;
+    elStation.classList.add('show'); SFX.gulp();
+  }
+  function leaveStation() {
+    if (state !== 'station') return;
+    elStation.classList.remove('show');
+    stats.totalStationRealSec += stationRealSec;
+    activeStation = null; state = 'running'; runner.speedKmh = 9.0;
+    pushToast('🏃 補滿出發繼續衝！', '#a3e635', 0);
+  }
+  function takeSnack(wa, st, msg) {
+    unlockAudio();
+    runner.water = Math.min(100, runner.water + wa);
+    runner.stamina = Math.min(100, runner.stamina + st);
+    SFX.gulp();
+    spawnFloat(msg, runner.km, 108, '#7dd3fc');
+  }
+  function triggerContextAction() {
+    if (!currentContext || state !== 'running') return;
+    const { type, target } = currentContext;
+    if (type === 'aid') enterStation(target);
+    else if (type === 'friend') {
+      runner.chattingWith = target;
+      if (!target.chatted) { target.chatted = true; stats.friendsChatted++; }
+      const line = target.profile.chatLines[Math.floor(Math.random() * target.profile.chatLines.length)];
+      SFX.cheer(); spawnFloat(`「${line}」`, target.km, 118, '#fde047');
+    } else if (type === 'pretty') {
+      runner.admiring = target;
+      if (!target.interacted) { target.interacted = true; stats.prettyInteracted++; }
+      SFX.pretty(); spawnFloat('♥ 配速好穩喔～', target.km, 114, '#f9a8d4');
+    } else if (type === 'spec') {
+      if (!target.interacted) {
+        target.interacted = true; stats.passersDone++;
+        runner.stamina = Math.min(100, runner.stamina + 6);
+        SFX.clap();
+        spawnFloat(target.kind === 'kid' ? '✋ 擊掌加油！+6體能' : `「${target.board}」+6體能`, target.km, 106, '#67e8f9');
+      }
+    }
+  }
+  function spawnFloat(text, km, yOff, color = '#fff') {
+    floatingTexts.push({ text, km, yOff, color, life: 1.5, maxLife: 1.5 });
+  }
+
+  function finishRace(success) {
+    state = success ? 'finished' : 'cutoff';
+    elStation.classList.remove('show');
+    if (success) {
+      SFX.finish();
+      for (let i = 0; i < 85; i++) {
+        confetti.push({
+          x: Math.random() * viewW, y: -20 - Math.random() * 120,
+          vx: (Math.random() - 0.5) * 160, vy: 110 + Math.random() * 160,
+          color: ['#a3e635','#38bdf8','#fbbf24','#fb7185','#fff'][i % 5],
+          size: 5 + Math.random() * 6, rot: Math.random() * Math.PI
+        });
+      }
+    } else { SFX.cutoff(); }
+
+    // Forward-simulate any AI still on course with full dynamic logic!
+    const ts = getTimeScale();
+    for (const ai of aiRacers) {
+      let simSec = stats.gameSec;
+      let guard = 0;
+      while (ai.finishSec === null && simSec < CUTOFF_GAME_SEC && guard < 4000) {
+        guard++;
+        simSec += 0.5 * ts;
+        stepAIRacer(ai, 0.5, simSec, true);
+      }
+      if (ai.finishSec === null) ai.finishSec = CUTOFF_GAME_SEC;
+    }
+
+    const p = getSelectedRunner();
+    const myFinishSec = success ? stats.gameSec : CUTOFF_GAME_SEC;
+    const avgPaceSec = stats.gameSec / Math.max(0.1, runner.km);
+
+    let medal = '順利完賽';
+    if (!success) medal = '關門殘念';
+    else if (myFinishSec < 10800) medal = '🏆 破三神人';
+    else if (myFinishSec < 11700) medal = '🥇 Sub-3:15';
+    else if (myFinishSec < 12600) medal = '🥈 Sub-3:30';
+    else if (myFinishSec < 14400) medal = '🥉 Sub-4 勇者';
+
+    const rows = [{
+      isMe: true, id: p.id, name: p.name, bib: p.bib,
+      sec: myFinishSec, pace: avgPaceSec, peak: runner.peakPaceSec,
+      stops: stats.stationsVisited,
+      story: stats.stationsVisited >= 3 ? '補給到位，穩健衝線！' : '少停站硬衝，意志力驚人！'
+    }];
+    aiRacers.forEach(ai => {
+      const top2 = ai.highlights.slice(0, 2).join('＋');
+      let story = top2 || (ai.formFactor > 1.04 ? '今日狀態絕佳，全程穩壓！' : '穩定發揮，順利完賽');
+      rows.push({
+        isMe: false, id: ai.profile.id, name: ai.profile.name, bib: ai.profile.bib,
+        sec: ai.finishSec, pace: ai.finishSec / TOTAL_KM, peak: ai.peakPaceSec,
+        stops: ai.waterStops, story
+      });
+    });
+    rows.sort((a, b) => a.sec - b.sec);
+
+    // Detect dynamic upsets!
+    const winner = rows[0];
+    const last = rows[rows.length - 1];
+    const banner = document.getElementById('upset-banner');
+    let upsetMsg = '';
+    if (last.id !== 'dachuan' && rows.findIndex(r => r.id === 'dachuan') < 3) {
+      upsetMsg = `🎊 本場爆冷亮點：大川今天超常發揮，搶下第 ${rows.findIndex(r => r.id === 'dachuan') + 1} 名成功擺脫吊車尾！`;
+    } else if (winner.id !== 'shixuan') {
+      upsetMsg = `🔥 戰局大洗牌：世喧意外沒拿第一，由 ${winner.name} 逆轉奪冠！`;
+    }
+    if (upsetMsg) { banner.textContent = upsetMsg; banner.style.display = 'block'; }
+    else banner.style.display = 'none';
+
+    document.getElementById('res-stamp').textContent = success ? '臺北馬拉松 數位完賽證明' : '關門時間屆滿紀錄';
+    document.getElementById('res-heading').textContent = success ? '🏅 恭喜衝破 42.195K！' : `距離終點還差 ${(TOTAL_KM - runner.km).toFixed(2)}K`;
+    document.getElementById('res-runner-name').textContent = p.name;
+    document.getElementById('res-runner-bib').textContent = `BIB ${p.bib}`;
+    document.getElementById('res-medal').textContent = medal;
+    document.getElementById('res-coach').textContent = `本場第 ${rows.findIndex(r => r.isMe) + 1} 名・${MODES[currentMode].label}`;
+    document.getElementById('res-clock').textContent = formatClock(myFinishSec);
+    document.getElementById('res-pace').textContent = `${formatPace(avgPaceSec)} / ${formatPace(runner.peakPaceSec)}`;
+    document.getElementById('res-mode-stam').textContent = `${MODES[currentMode].label} / ${Math.round(runner.stamina)}%`;
+    document.getElementById('res-extras').textContent = `${stats.stationsVisited}站 / ${stats.stars}★ / ${stats.friendsChatted + stats.prettyInteracted + stats.passersDone}次`;
+
+    const medals = ['🥇', '🥈', '🥉', '4'];
+    document.getElementById('club-tbody').innerHTML = rows.map((r, i) => `
+      <tr class="${r.isMe ? 'me' : ''}">
+        <td class="mono">${medals[i]}</td>
+        <td style="white-space:nowrap">${r.name}${r.isMe ? ' (你)' : ''}<br><span style="font-size:9.5px;color:#94a3b8">${r.bib}</span></td>
+        <td class="mono">${formatClock(r.sec)}</td>
+        <td class="mono">${formatPace(r.pace)}</td>
+        <td class="mono" style="color:#fde047">⚡${formatPace(r.peak)}</td>
+        <td class="mono">${r.stops}站</td>
+        <td style="font-size:10.5px;color:#cbd5e1">${r.story}</td>
+      </tr>
+    `).join('');
+
+    shareSummaryText = [
+      `🏃 台北馬拉松 42.195K（Q版動態競速版）`,
+      `我選了【${p.name}】跑出 ${formatClock(myFinishSec)}（均速 ${formatPace(avgPaceSec)}）獲得第 ${rows.findIndex(r => r.isMe) + 1} 名！`,
+      ...rows.map((r, i) => `${medals[i]} ${r.name}: ${formatClock(r.sec)} (${formatPace(r.pace)}) - ${r.story}`),
+      upsetMsg ? `\n${upsetMsg}` : '',
+      `\n（構想與規劃：陳建志｜程式設計：Gemini）`
+    ].join('\n');
+
+    document.getElementById('result-overlay').classList.remove('hidden');
+    requestAnimationFrame(() => renderPortraitBox(document.getElementById('res-avatar'), p, 0, true));
+  }
+
+  /* =========================================================
+     10. MAIN SIMULATION LOOP
+     ========================================================= */
+  function update(dt) {
+    uiPhase += dt * 8.2;
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    for (const c of confetti) {
+      c.x += c.vx * dt; c.y += c.vy * dt; c.rot += dt * 4;
+      if (c.y > viewH + 20) c.y = -20;
+    }
+
+    if (state === 'title') {
+      RUNNERS.forEach(r => renderPortraitBox(previewCanvases[r.id], r, uiPhase * 0.65, true));
+      return;
+    }
+
+    const p = getSelectedRunner();
+    const ts = getTimeScale();
+
+    if (state === 'station') {
+      stats.realSec += dt; stats.gameSec += dt * ts;
+      stationRealSec += dt; stationGameSec += dt * ts;
+      runner.stamina = Math.min(100, runner.stamina + 4.8 * dt);
+      for (const ai of aiRacers) stepAIRacer(ai, dt, stats.gameSec);
+      document.getElementById('st-timer').textContent = `停站 ${formatShort(stationRealSec)} (+${formatClock(stationGameSec)})`;
+      if (stats.gameSec >= CUTOFF_GAME_SEC) finishRace(false);
+      updateHUD(p);
+      return;
+    }
+    if (state !== 'running') {
+      if (state === 'finished' || state === 'cutoff') {
+        renderPortraitBox(document.getElementById('res-avatar'), p, uiPhase * 0.65, true);
+      }
+      return;
+    }
+
+    stats.realSec += dt; stats.gameSec += dt * ts;
+    if (runner.saltBuff > 0) runner.saltBuff -= dt;
+    input.rubEnergy = Math.max(0, input.rubEnergy - dt * 1.12);
+    rubHeat = Math.max(0, rubHeat - dt * 0.8);
+    elRubHeat.style.width = `${Math.round(rubHeat * 100)}%`;
+
+    const slope = getSlope(runner.km);
+    const isUp = slope > 0.012, isDown = slope < -0.012;
+    const elSlope = document.getElementById('slope-badge');
+    if (isUp) {
+      elSlope.textContent = `▲ 上坡 +${Math.min(7, Math.round(slope * 100))}%`;
+      elSlope.style.borderColor = '#fb7185'; elSlope.style.color = '#fecdd3';
+    } else if (isDown) {
+      elSlope.textContent = `▼ 下坡 ${Math.max(-7, Math.round(slope * 100))}%`;
+      elSlope.style.borderColor = '#a3e635'; elSlope.style.color = '#d9f99d';
+    } else {
+      elSlope.textContent = '平路 0%';
+      elSlope.style.borderColor = 'rgba(255,255,255,0.35)'; elSlope.style.color = '#e2e8f0';
+    }
+
+    const maxAllowed = isDown ? p.downMaxKmh : (isUp ? p.maxKmh * 0.90 : p.maxKmh);
+    let targetKmh = 9.0;
+    if (input.rubEnergy > 0.04) {
+      targetKmh = 9.0 + Math.min(1, input.rubEnergy * 0.94) * (maxAllowed - 9.0);
+    }
+    if (input.slow) targetKmh = Math.min(targetKmh, 9.4);
+    if (runner.stumbleTimer > 0) { runner.stumbleTimer -= dt; targetKmh = Math.min(targetKmh, 7.6); }
+    if (runner.stamina < 25) targetKmh *= 0.84;
+
+    if (runner.chattingWith) {
+      if (Math.abs(runner.km - runner.chattingWith.km) > 0.48 || input.rubEnergy > 1.2) runner.chattingWith = null;
+      else { targetKmh = Math.max(9.6, runner.chattingWith.speedKmh); runner.stamina = Math.min(100, runner.stamina + 3.0 * dt); }
+    }
+    if (runner.admiring) {
+      if (Math.abs(runner.km - runner.admiring.km) > 0.52 || input.rubEnergy > 1.25) runner.admiring = null;
+      else {
+        targetKmh = runner.admiring.paceKmh;
+        runner.heartTimer += dt;
+        if (runner.heartTimer > 0.55) { runner.heartTimer = 0; spawnFloat('♥', runner.km, 108, '#fb7185'); }
+      }
+    }
+
+    runner.speedKmh += (targetKmh - runner.speedKmh) * Math.min(1, dt * 6.5);
+    if (runner.speedKmh > 1.0) {
+      const curPace = 3600 / runner.speedKmh;
+      if (curPace < runner.peakPaceSec) runner.peakPaceSec = curPace;
+    }
+
+    const prevPlayerKm = runner.km;
+    const dKm = (runner.speedKmh / 3600) * dt * ts;
+    runner.km += dKm;
+
+    // Step AI racers & detect live overtakes!
+    for (const ai of aiRacers) {
+      const prevAiKm = ai.km;
+      stepAIRacer(ai, dt, stats.gameSec);
+      const now = stats.realSec;
+      const cd = lastOvertakeAt[ai.profile.id] || -10;
+      if (prevPlayerKm < prevAiKm && runner.km >= ai.km && now - cd > 3.5) {
+        lastOvertakeAt[ai.profile.id] = now;
+        SFX.whoosh();
+        pushToast(`🎉 你超越了 ${ai.profile.name}！`, '#a3e635', 1.8);
+      } else if (prevPlayerKm > prevAiKm && runner.km <= ai.km && now - cd > 3.5) {
+        lastOvertakeAt[ai.profile.id] = now;
+        SFX.whoosh();
+        pushToast(`🚀 ${ai.profile.name}從身旁刷卡超車！`, '#fb923c', 1.8);
+      }
+    }
+
+    for (const cr of crowdRunners) {
+      if (Math.abs(cr.km - runner.km) < 2.2) {
+        cr.km += (cr.paceKmh / 3600) * dt * ts * 0.55;
+        cr.phase += dt * (3.5 + cr.paceKmh * 0.55);
+      }
+    }
+
+    const saltMult = runner.saltBuff > 0 ? 0.72 : 1.0;
+    const paceFactor = Math.pow(runner.speedKmh / (p.maxKmh * 0.85), 1.45);
+    const slopeFactor = isUp ? p.uphillMult * 1.4 : (isDown ? 0.6 : 1.0);
+    const thirstFactor = runner.water < 35 ? 1.55 : 1.0;
+    runner.water = Math.max(0, runner.water - dKm * 4.8);
+    runner.stamina = Math.max(0, runner.stamina - dKm * 1.65 * p.drainMult * paceFactor * slopeFactor * thirstFactor * saltMult);
+
+    const elAlert = document.getElementById('alert-badge');
+    if (runner.stamina < 28) { elAlert.style.display = 'block'; elAlert.textContent = '⚠️ 體能下滑! 快進水站補給'; }
+    else if (runner.water < 35) { elAlert.style.display = 'block'; elAlert.textContent = '💧 口渴! 體能下降加快'; }
+    else { elAlert.style.display = 'none'; }
+
+    if (!runner.grounded) {
+      runner.vy -= 1350 * dt; runner.yOff += runner.vy * dt;
+      if (runner.yOff <= 0) { runner.yOff = 0; runner.vy = 0; runner.grounded = true; }
+    }
+    const strideFreq = 4.6 + (runner.speedKmh / p.maxKmh) * 10;
+    runner.stridePhase += dt * strideFreq;
+    if (runner.grounded) {
+      runner.stepAccum += dt * strideFreq;
+      if (runner.stepAccum > Math.PI) { runner.stepAccum -= Math.PI; SFX.step(); }
+    }
+    camElev += (getElevationPx(runner.km) - camElev) * Math.min(1, dt * 6);
+
+    for (const ob of obstacles) {
+      if (ob.hit || ob.dodged) continue;
+      if (Math.abs(ob.km - runner.km) < 0.032) {
+        if (runner.yOff < 22) {
+          ob.hit = true; runner.stumbleTimer = 0.45;
+          runner.stamina = Math.max(0, runner.stamina - 2.5);
+          shakeTimer = 0.16; SFX.stumble();
+          spawnFloat('哎呀！-2.5體能', runner.km, 82, '#fb7185');
+        } else { ob.dodged = true; stats.dodged++; }
+      }
+    }
+    for (const s of stars) {
+      if (s.collected) continue;
+      if (Math.abs(s.km - runner.km) < 0.05 && Math.abs(runner.yOff - s.yOff) < 46) {
+        s.collected = true; stats.stars++;
+        runner.stamina = Math.min(100, runner.stamina + 3);
+        SFX.star(); spawnFloat('★ +3體能', s.km, s.yOff + 14, '#fde047');
+      }
+    }
+
+    for (const m of [10, 21.1, 30, 40]) {
+      if (runner.km >= m && stats.lastMilestone < m) {
+        stats.lastMilestone = m; SFX.cheer();
+        pushToast(m === 21.1 ? '🎉 半馬 21.1K 達成！' : `🚩 通過 ${m}K 里程標！`, '#38bdf8', 0);
+      }
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const f = floatingTexts[i]; f.life -= dt; f.yOff += 28 * dt;
+      if (f.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    detectContext();
+    if (runner.km >= TOTAL_KM) { runner.km = TOTAL_KM; finishRace(true); }
+    else if (stats.gameSec >= CUTOFF_GAME_SEC) finishRace(false);
+    updateHUD(p);
+  }
+
+  function detectContext() {
+    currentContext = null;
+    for (const st of stations) {
+      if (!st.visited && Math.abs(st.km - runner.km) < 0.28) {
+        currentContext = { type: 'aid', target: st, label: `🥤 補給站 (${st.km}K)`, cls: 'ready-aid' }; break;
+      }
+    }
+    if (!currentContext) {
+      for (const ai of aiRacers) {
+        if (Math.abs(ai.km - runner.km) < 0.28) {
+          currentContext = { type: 'friend', target: ai, label: `💬 和${ai.profile.name}擊掌聊天`, cls: 'ready-friend' }; break;
+        }
+      }
+    }
+    if (!currentContext) {
+      for (const cr of crowdRunners) {
+        if (cr.kind === 'pretty' && Math.abs(cr.km - runner.km) < 0.28) {
+          currentContext = { type: 'pretty', target: cr, label: '😍 關注美女跑者', cls: 'ready-pretty' }; break;
+        }
+      }
+    }
+    if (!currentContext) {
+      for (const sp of spectators) {
+        if (!sp.interacted && Math.abs(sp.km - runner.km) < 0.24) {
+          currentContext = { type: 'spec', target: sp, label: `✋ ${sp.badge}`, cls: 'ready-passer' }; break;
+        }
+      }
+    }
+    if (currentContext) {
+      elBtnAction.textContent = currentContext.label;
+      elBtnAction.className = `ready ${currentContext.cls}`;
+    } else {
+      elBtnAction.textContent = '附近無互動目標';
+      elBtnAction.className = '';
+    }
+  }
+
+  function stateIcon(st) {
+    if (st === 'surge') return '⚡';
+    if (st === 'second_wind') return '🔥';
+    if (st === 'water_stop') return '💧';
+    if (st === 'fade') return '💦';
+    if (st === 'chatting') return '💬';
+    if (st === 'distracted') return '😍';
+    return '';
+  }
+
+  function updateHUD(p) {
+    const paceSec = runner.speedKmh > 0.5 ? 3600 / runner.speedKmh : 0;
+    const elPace = document.getElementById('hud-pace');
+    elPace.textContent = paceSec > 0 ? formatPace(paceSec) : '停站';
+    elPace.style.color = paceSec > 0 && paceSec <= 245 ? '#fde047' : '#38bdf8';
+    document.getElementById('hud-dist').textContent = `${runner.km.toFixed(2)}`;
+    document.getElementById('hud-clock').textContent = formatClock(stats.gameSec);
+
+    const stPct = Math.round(runner.stamina);
+    const barSt = document.getElementById('bar-stamina');
+    barSt.style.width = `${stPct}%`; barSt.classList.toggle('low', stPct < 28);
+    document.getElementById('pct-stamina').textContent = `${stPct}%`;
+    document.getElementById('bar-water').style.width = `${Math.round(runner.water)}%`;
+    document.getElementById('pct-water').textContent = `${Math.round(runner.water)}%`;
+    document.getElementById('hud-mood').textContent = `${stPct > 35 ? '😄' : '🥵'} ★${stats.stars}`;
+
+    renderPortraitBox(document.getElementById('hud-avatar'), p, runner.stridePhase * 0.5, false);
+
+    // Compact Live Standings Strip
+    const order = [{ isMe: true, name: p.name, km: runner.km, icon: '', accent: '#a3e635' }];
+    aiRacers.forEach(ai => order.push({
+      isMe: false, name: ai.profile.name, km: ai.km, icon: stateIcon(ai.state), accent: ai.profile.accent
+    }));
+    order.sort((a, b) => b.km - a.km);
+    const sig = order.map(o => o.name).join(',');
+    const swapped = stats.lastRankOrder && stats.lastRankOrder !== sig;
+    stats.lastRankOrder = sig;
+
+    document.getElementById('standings-strip').innerHTML = order.map((o, idx) => {
+      const gapM = Math.round((o.km - runner.km) * 1000);
+      const gapText = o.isMe ? '你' : (gapM >= 0 ? `+${gapM}m` : `${gapM}m`);
+      return `<div class="st-chip ${o.isMe ? 'me' : ''} ${swapped ? 'flash' : ''}">
+        <span class="st-chip-left"><span class="st-rank">${idx + 1}.</span><span style="color:${o.accent}">${o.name}</span>${o.icon}</span>
+        <span class="st-gap">${gapText}</span>
+      </div>`;
+    }).join('');
+  }
+
+  /* =========================================================
+     11. RENDER TAIPEI MARATHON WORLD & RADAR
+     ========================================================= */
+  const worldX = (km) => viewW * 0.28 + (km - runner.km) * PX_PER_KM;
+  const roadY = (km) => viewH * 0.80 - (getElevationPx(km) - camElev);
+
+  function render() {
+    ctx.save();
+    if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4);
+
+    const km = runner.km;
+    const g = ctx.createLinearGradient(0, 0, 0, viewH);
+    if (km < 9) { g.addColorStop(0, '#1e3a8a'); g.addColorStop(1, '#fbcfe8'); }
+    else if (km < 27) { g.addColorStop(0, '#0284c7'); g.addColorStop(1, '#bae6fd'); }
+    else { g.addColorStop(0, '#0369a1'); g.addColorStop(1, '#fde68a'); }
+    ctx.fillStyle = g; ctx.fillRect(0, 0, viewW, viewH);
+
+    // Sun & Clouds
+    ctx.fillStyle = 'rgba(254,240,138,0.9)';
+    ctx.beginPath(); ctx.arc(viewW * 0.78 - (km / TOTAL_KM) * viewW * 0.28, viewH * 0.2, 26, 0, Math.PI * 2); ctx.fill();
+
+    // Scenic Taipei landmarks
+    const baseY = viewH * 0.72;
+    if (km < 12) drawTaipei101(viewW * 0.65 - km * 38, baseY);
+    if (km > 12 && km < 26) drawGrandHotel(viewW * 0.78 - (km - 17) * 65, baseY);
+    if (km > 22 && km < 35) drawDazhiBridge(viewW * 0.72 - (km - 26) * 58, baseY);
+    if (km > 32) drawTaipei101(viewW * 0.74 - (km - 36) * 45, baseY);
+
+    // Asphalt Road
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.moveTo(0, viewH);
+    for (let x = 0; x <= viewW + 20; x += 20) ctx.lineTo(x, roadY(runner.km + (x - viewW * 0.28) / PX_PER_KM));
+    ctx.lineTo(viewW, viewH); ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let x = 0; x <= viewW + 20; x += 20) {
+      const y = roadY(runner.km + (x - viewW * 0.28) / PX_PER_KM);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Start & Finish Arches
+    if (km < 0.8) drawArch(worldX(0), roadY(0), 'START 市民廣場', '#0284c7');
+    if (km > 40.5) drawArch(worldX(TOTAL_KM), roadY(TOTAL_KM), 'FINISH 臺北田徑場 42.195K', '#ef4444');
+
+    // Spectators
+    for (const sp of spectators) {
+      if (Math.abs(sp.km - km) > 0.9) continue;
+      drawChibiCharacter(ctx, sp.style, {
+        x: worldX(sp.km), y: roadY(sp.km) - 16, scale: 0.48,
+        phase: uiPhase * 0.8 + sp.phase, isSpectator: true, wave: true,
+        holdBoard: sp.board, facing: -1, nameBadge: sp.badge
+      });
+    }
+
+    // Aid Stations
+    for (const st of stations) {
+      if (Math.abs(st.km - km) > 0.95) continue;
+      const sx = worldX(st.km), sy = roadY(st.km);
+      ctx.fillStyle = st.visited ? '#22c55e' : '#0284c7';
+      ctx.fillRect(sx - 56, sy - 78, 112, 22);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(sx - 50, sy - 56, 4, 56);
+      ctx.fillRect(sx + 46, sy - 56, 4, 56);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`🥤 ${st.km}K 補給站`, sx, sy - 63);
+      ctx.textAlign = 'left';
+    }
+
+    // Back-lane NPC runners
+    for (const cr of crowdRunners) {
+      if (cr.lane < 0 && Math.abs(cr.km - km) < 0.95) {
+        drawChibiCharacter(ctx, cr.style, {
+          x: worldX(cr.km), y: roadY(cr.km) + cr.lane, scale: 0.52,
+          phase: cr.phase, speedRatio: 0.75, nameBadge: cr.badge, badgeColor: cr.badgeColor
+        });
+      }
+    }
+
+    // Obstacles & Stars
+    for (const ob of obstacles) {
+      if (Math.abs(ob.km - km) > 0.9) continue;
+      const ox = worldX(ob.km), oy = roadY(ob.km);
+      if (ob.kind === 'puddle') {
+        ctx.fillStyle = 'rgba(56,189,248,0.85)';
+        ctx.beginPath(); ctx.ellipse(ox, oy + 5, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (ob.kind === 'cone') {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.moveTo(ox - 9, oy + 4); ctx.lineTo(ox + 9, oy + 4); ctx.lineTo(ox, oy - 20); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(ox - 6, oy - 9, 12, 12);
+      }
+    }
+    for (const s of stars) {
+      if (s.collected || Math.abs(s.km - km) > 0.9) continue;
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('★', worldX(s.km), roadY(s.km) - s.yOff + Math.sin(uiPhase * 0.7) * 4);
+      ctx.textAlign = 'left';
+    }
+
+    // Physical On-Track AI Club Friends!
+    for (const ai of aiRacers) {
+      if (ai.km < km - 0.18 || ai.km > km + 0.34) continue;
+      const paceLabel = ai.state === 'water_stop' ? '停站' : formatPace(ai.paceSec);
+      drawChibiCharacter(ctx, ai.profile, {
+        x: worldX(ai.km), y: roadY(ai.km) - 2, scale: 0.62,
+        phase: ai.phase, speedRatio: 0.9,
+        bib: ai.profile.bib,
+        nameBadge: `${ai.profile.name} ${paceLabel}`,
+        badgeColor: ai.profile.accent,
+        speechBubble: ai.speechText,
+        showAura: ai.state === 'surge' || ai.state === 'second_wind',
+        tired: ai.state === 'fade'
+      });
+    }
+
+    // Player Chibi Character
+    const p = getSelectedRunner();
+    const curPace = runner.speedKmh > 0.5 ? 3600 / runner.speedKmh : 999;
+    drawChibiCharacter(ctx, p, {
+      x: viewW * 0.28, y: roadY(runner.km) - runner.yOff, scale: 0.68,
+      phase: runner.stridePhase, speedRatio: runner.speedKmh / p.maxKmh,
+      lean: runner.speedKmh > 12.5 ? 0.14 : 0.05,
+      bib: p.bib,
+      expr: runner.stamina < 30 ? 'tired' : (curPace <= 255 ? 'grit' : 'smile'),
+      tired: runner.stamina < 30,
+      showAura: curPace <= p.maxPaceSec + 4
+    });
+
+    // Front-lane NPC runners
+    for (const cr of crowdRunners) {
+      if (cr.lane > 0 && Math.abs(cr.km - km) < 0.95) {
+        drawChibiCharacter(ctx, cr.style, {
+          x: worldX(cr.km), y: roadY(cr.km) + cr.lane, scale: 0.56,
+          phase: cr.phase, speedRatio: 0.8, nameBadge: cr.badge, badgeColor: cr.badgeColor
+        });
+      }
+    }
+
+    // Speed lines
+    if (curPace <= 260 && state === 'running') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const lx = ((i * 190 - stats.realSec * 520) % viewW + viewW) % viewW;
+        const ly = 50 + (i * 53) % (viewH * 0.58);
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - 44, ly); ctx.stroke();
+      }
+    }
+
+    // Floating texts
+    ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'center';
+    for (const f of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(f.text, worldX(f.km) + 1, roadY(f.km) - f.yOff + 1);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, worldX(f.km), roadY(f.km) - f.yOff);
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+
+    for (const c of confetti) {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.fillStyle = c.color; ctx.fillRect(-c.size/2, -c.size/2, c.size, c.size * 0.6);
+      ctx.restore();
+    }
+    ctx.restore();
+    renderRadar();
+  }
+
+  function drawArch(x, fy, label, color) {
+    ctx.fillStyle = color; ctx.fillRect(x - 14, fy - 110, 140, 26);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x - 14, fy - 84, 8, 84); ctx.fillRect(x + 118, fy - 84, 8, 84);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, x + 56, fy - 93); ctx.textAlign = 'left';
+  }
+  function drawTaipei101(x, bottomY) {
+    ctx.fillStyle = '#0d9488'; ctx.fillRect(x - 16, bottomY - 38, 32, 38);
+    for (let i = 0; i < 6; i++) {
+      const y = bottomY - 38 - i * 22;
+      ctx.fillStyle = i % 2 === 0 ? '#14b8a6' : '#0f766e';
+      ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x + 13, y); ctx.lineTo(x + 18, y - 20); ctx.lineTo(x - 18, y - 20); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x - 3, bottomY - 206, 6, 36);
+  }
+  function drawGrandHotel(x, bottomY) {
+    ctx.fillStyle = '#b91c1c'; ctx.fillRect(x - 62, bottomY - 48, 124, 48);
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(x - 74, bottomY - 48); ctx.lineTo(x, bottomY - 80); ctx.lineTo(x + 74, bottomY - 48); ctx.closePath(); ctx.fill();
+  }
+  function drawDazhiBridge(x, bottomY) {
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x - 12, bottomY); ctx.lineTo(x + 18, bottomY - 96); ctx.stroke();
+    ctx.strokeStyle = 'rgba(248,250,252,0.55)'; ctx.lineWidth = 1.5;
+    for (let i = 1; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(x + 14, bottomY - 80); ctx.lineTo(x - 20 - i * 16, bottomY); ctx.stroke(); }
+  }
+
+  function renderRadar() {
+    const w = radarCanvas.parentElement.clientWidth;
+    const h = radarCanvas.parentElement.clientHeight;
+    if (w < 6) return;
+    radarCtx.clearRect(0, 0, w, h);
+
+    // Elevation profile
+    radarCtx.fillStyle = 'rgba(56,189,248,0.22)';
+    radarCtx.beginPath(); radarCtx.moveTo(0, h);
+    for (let i = 0; i <= 50; i++) {
+      const km = (i / 50) * TOTAL_KM;
+      radarCtx.lineTo((i / 50) * w, h - 2 - (getElevationPx(km) / 85) * (h - 5));
+    }
+    radarCtx.lineTo(w, h); radarCtx.closePath(); radarCtx.fill();
+
+    // 4K Water station markers
+    for (const st of stations) {
+      radarCtx.fillStyle = st.visited ? '#22c55e' : 'rgba(125,211,252,0.85)';
+      radarCtx.fillRect((st.km / TOTAL_KM) * w - 1, h - 6, 2, 5);
+    }
+
+    // AI pins (康/陳/喧/川)
+    for (const ai of aiRacers) {
+      const bx = (ai.km / TOTAL_KM) * w;
+      radarCtx.fillStyle = ai.profile.accent;
+      radarCtx.beginPath(); radarCtx.arc(bx, h / 2, 6, 0, Math.PI * 2); radarCtx.fill();
+      radarCtx.fillStyle = '#0f172a'; radarCtx.font = 'bold 8px sans-serif'; radarCtx.textAlign = 'center';
+      radarCtx.fillText(ai.profile.short, bx, h / 2 + 2.8);
+    }
+
+    // Player pulsing pin
+    const p = getSelectedRunner();
+    const rx = (runner.km / TOTAL_KM) * w;
+    radarCtx.fillStyle = '#a3e635';
+    radarCtx.beginPath(); radarCtx.arc(rx, h / 2, 6.5 + Math.sin(uiPhase) * 0.9, 0, Math.PI * 2); radarCtx.fill();
+    radarCtx.strokeStyle = '#0f172a'; radarCtx.lineWidth = 1.5; radarCtx.stroke();
+    radarCtx.fillStyle = '#0f172a'; radarCtx.font = 'bold 8px sans-serif'; radarCtx.textAlign = 'center';
+    radarCtx.fillText(p.short, rx, h / 2 + 2.8);
+  }
+
+  function formatClock(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function formatShort(sec) {
+    return `${String(Math.floor(sec / 60)).padStart(2,'0')}:${String(Math.floor(sec % 60)).padStart(2,'0')}`;
+  }
+  function formatPace(sec) {
+    if (!isFinite(sec) || sec > 999) return '--\'--"';
+    return `${Math.floor(sec / 60)}'${String(Math.round(sec % 60)).padStart(2,'0')}"`;
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  buildCharSelectionUI();
+  buildCourse();
+  resizeAll();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
