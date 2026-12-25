@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<!--
+  北宜公路：台9線衝刺 (10車手精裝版)
+  構想與規劃：陳建志
+  程式設計：Gemini
+  © 2026 陳建志
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>北宜公路：台9線衝刺 (10車手精裝版)</title>
+<meta name="author" content="陳建志" />
+<meta property="og:title" content="北宜公路：台9線衝刺 (10車手精裝版)" />
+<meta property="og:description" content="10位車手同場飆上台9線！選金男、Tom、Ethan、建志、阿度、詹董、鄭總、小誠、Taco、阿元，按住油門挑戰九彎十八拐與測速照相！" />
+<meta property="og:type" content="website" />
+<meta name="theme-color" content="#07111d" />
+<style>
+  :root {
+    --bg: #07111d;
+    --panel: rgba(9, 18, 32, 0.97);
+    --accent: #38bdf8;
+    --lime: #a3e635;
+    --amber: #fbbf24;
+    --danger: #f43f5e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ===== TOP HUD ===== */
+  #hud {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(6,13,24,0.98) 0%, rgba(10,21,38,0.94) 100%);
+    border-bottom: 1.5px solid rgba(56,189,248,0.32);
+    padding: 5px 8px 4px;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .hud-metrics {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .m-box { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
+  .m-lbl { font-size: 9px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .m-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 900;
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+  }
+  #hud-speed { font-size: 17px; color: #38bdf8; }
+  #hud-speed.over { color: #fb7185; }
+  .rpm-track {
+    width: 56px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  #hud-rpm-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #fbbf24, #f43f5e);
+    transition: width 0.05s linear;
+  }
+  #hud-section {
+    font-size: 11px;
+    font-weight: 900;
+    color: #bef264;
+    background: rgba(163,230,53,0.14);
+    border: 1px solid rgba(163,230,53,0.45);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 158px;
+  }
+  .hud-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    height: 29px;
+    padding: 0 8px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(30,41,59,0.92);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  #radar-wrap {
+    margin-top: 4px;
+    width: 100%;
+    height: 24px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: rgba(2, 6, 23, 0.92);
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  #radar-canvas { display: block; width: 100%; height: 100%; }
+
+  /* ===== STAGE ===== */
+  #stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: #0ea5e9;
+    touch-action: none;
+  }
+  #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  #cam-warn {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(225, 29, 72, 0.95);
+    border: 2px solid #fef08a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    z-index: 15;
+    display: none;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    animation: warnPulse 0.45s infinite alternate;
+  }
+  @keyframes warnPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.05); } }
+
+  #drift-warn {
+    position: absolute;
+    top: 48px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(234, 88, 12, 0.92);
+    border: 1.5px solid #fde047;
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 900;
+    z-index: 14;
+    display: none;
+    white-space: nowrap;
+  }
+
+  #toast-stack {
+    position: absolute;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    z-index: 14;
+    pointer-events: none;
+    width: 92%;
+    max-width: 420px;
+  }
+  .toast-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    background: rgba(8,16,30,0.92);
+    border: 1.5px solid var(--lime);
+    color: #f8fafc;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.4);
+    text-align: center;
+  }
+
+  #flash-fx {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 25;
+    transition: opacity 0.16s ease-out;
+  }
+
+  /* 5-Second Speed Ticket Pull-over Overlay */
+  #ticket-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 24;
+    background: rgba(15, 23, 42, 0.56);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+  }
+  #ticket-overlay.show { display: flex; }
+  .ticket-card {
+    background: rgba(9, 18, 32, 0.96);
+    border: 3px solid #f43f5e;
+    border-radius: 20px;
+    padding: 16px 20px;
+    max-width: 340px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+  }
+  .ticket-card h2 { margin: 0 0 6px; font-size: 18px; color: #fb7185; }
+  .ticket-card p { margin: 0 0 10px; font-size: 12.5px; color: #e2e8f0; line-height: 1.4; }
+  #ticket-sec {
+    font-family: ui-monospace, monospace;
+    font-size: 42px;
+    font-weight: 900;
+    color: #fde047;
+    line-height: 1;
+  }
+
+  /* ===== BOTTOM CONTROLS (HOLD-TO-ACCELERATE) ===== */
+  #controls {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(16,28,48,0.98) 0%, rgba(7,15,28,0.99) 100%);
+    border-top: 2px solid rgba(56,189,248,0.28);
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    height: 112px;
+    touch-action: none;
+  }
+  .ctrl-group {
+    display: grid;
+    gap: 8px;
+    height: 100%;
+    touch-action: none;
+  }
+  .steer-group { grid-template-columns: 1fr 1fr; }
+  .pedal-group { grid-template-columns: 0.85fr 1.35fr; }
+
+  .ctrl-btn {
+    border-radius: 16px;
+    border: 2.5px solid rgba(255,255,255,0.28);
+    color: #fff;
+    font-weight: 900;
+    font-size: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.06s, filter 0.06s, box-shadow 0.06s;
+  }
+  .ctrl-btn small { font-size: 10px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
+  .ctrl-btn.pressed { transform: translateY(3px) scale(0.98); filter: brightness(1.18); }
+
+  #btn-left, #btn-right {
+    background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+    border-color: #94a3b8;
+    box-shadow: 0 4px 0 #0f172a;
+  }
+  #btn-left.pressed, #btn-right.pressed {
+    background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+    border-color: #7dd3fc;
+    box-shadow: 0 1px 0 #082f49;
+  }
+
+  #btn-brake {
+    background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
+    border-color: #fda4af;
+    box-shadow: 0 4px 0 #4c0519;
+  }
+  #btn-brake.pressed { box-shadow: 0 1px 0 #4c0519; }
+
+  #btn-gas {
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+    border-color: #bef264;
+    box-shadow: 0 4px 0 #052e16;
+    font-size: 16.5px;
+  }
+  #btn-gas.pressed {
+    background: linear-gradient(180deg, #84cc16 0%, #16a34a 100%);
+    border-color: #fef08a;
+    box-shadow: 0 1px 0 #052e16, 0 0 18px rgba(163,230,53,0.55);
+  }
+
+  /* ===== OVERLAYS (SCROLLABLE MENU + STICKY FOOTER) ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: radial-gradient(circle at 50% 0%, rgba(14,116,144,0.34), rgba(7,17,29,0.97) 68%);
+    backdrop-filter: blur(6px);
+    touch-action: pan-y;
+  }
+  .overlay.hidden { display: none; }
+
+  .panel {
+    width: 100%;
+    max-width: 1140px;
+    max-height: 96dvh;
+    background: var(--panel);
+    border: 2.5px solid var(--accent);
+    border-radius: 22px;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.72);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-scroll {
+    padding: 12px 14px 10px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    flex: 1;
+    text-align: center;
+  }
+  .panel-sticky-foot {
+    flex-shrink: 0;
+    padding: 9px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(7, 15, 28, 0.98);
+    border-top: 1.5px solid rgba(56,189,248,0.28);
+    text-align: center;
+  }
+
+  .panel-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .title-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.16);
+    border: 1px solid var(--accent);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .top-right-btns {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    gap: 5px;
+  }
+  .panel h1 { margin: 2px 0 0; font-size: 20px; font-weight: 900; color: #fff; }
+  .panel p.lead { margin: 4px 0 8px; font-size: 12px; color: #cbd5e1; line-height: 1.38; }
+
+  /* 10-Rider Selection Grid: 2 cols mobile, 3 cols tablet, 5 cols desktop */
+  .rider-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 720px) {
+    .rider-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 1020px) {
+    .rider-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+  .rider-card {
+    background: rgba(18, 29, 48, 0.96);
+    border: 2.5px solid rgba(255,255,255,0.15);
+    border-radius: 15px;
+    padding: 6px 6px 8px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: border-color 0.14s, box-shadow 0.14s, transform 0.12s;
+  }
+  .rider-card.selected {
+    border-color: var(--lime);
+    background: linear-gradient(180deg, rgba(163,230,53,0.16) 0%, rgba(14,165,233,0.14) 100%);
+    box-shadow: 0 0 18px rgba(163,230,53,0.42);
+  }
+  .rider-preview {
+    width: 100%;
+    height: 112px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(255,255,255,0.3);
+    margin-bottom: 6px;
+    display: block;
+    background: #38bdf8;
+  }
+  @media (min-width: 820px) {
+    .rider-preview { height: 122px; }
+  }
+  .r-name-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .r-name { font-size: 14px; font-weight: 900; color: #fff; line-height: 1.15; }
+  .r-type-badge {
+    font-size: 9px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.2);
+    border: 1px solid rgba(56,189,248,0.55);
+    color: #bae6fd;
+    white-space: nowrap;
+  }
+  .r-type-badge.scooter, .r-type-badge.lead { background: rgba(20,184,166,0.22); border-color: #2dd4bf; color: #99f6e4; }
+  .r-type-badge.cuxi { background: rgba(244,114,182,0.22); border-color: #f472b6; color: #fbcfe8; }
+  .r-type-badge.nmax { background: rgba(168,85,247,0.24); border-color: #c084fc; color: #f3e8ff; }
+  .r-type-badge.dual { background: rgba(239,68,68,0.22); border-color: #f87171; color: #fecaca; }
+  .r-type-badge.mini { background: rgba(251,191,36,0.22); border-color: #fbbf24; color: #fef08a; }
+  .r-bike { font-size: 10px; font-weight: 800; color: #38bdf8; margin: 2px 0 5px; }
+  .r-bars { width: 100%; display: flex; flex-direction: column; gap: 3px; font-size: 9.5px; color: #cbd5e1; }
+  .stat-row { display: flex; align-items: center; gap: 5px; }
+  .stat-row span { width: 24px; text-align: right; font-weight: 700; }
+  .stat-track { flex: 1; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  .stat-fill { height: 100%; border-radius: 999px; }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 0 auto 7px;
+    max-width: 620px;
+  }
+  .mode-btn {
+    border-radius: 12px;
+    padding: 5px 4px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(30,41,59,0.92);
+    color: #e2e8f0;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .mode-btn small { display: block; font-size: 9px; color: #94a3b8; font-weight: 600; }
+  .mode-btn.selected { border-color: var(--lime); background: rgba(163,230,53,0.18); color: #fff; }
+  .mode-btn.selected small { color: #bef264; }
+
+  .foot-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+  .reroll-btn {
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 2px solid #fbbf24;
+    background: rgba(251,191,36,0.16);
+    color: #fef08a;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .reroll-btn:active { transform: scale(0.96); }
+
+  .primary-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(90deg, #a3e635, #22d3ee);
+    color: #0f172a;
+    font-size: 15.5px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #155e75;
+    display: block;
+  }
+  .primary-btn:active { transform: translateY(2px); }
+  .secondary-btn {
+    width: 100%;
+    padding: 10px 8px;
+    border-radius: 13px;
+    border: 2px solid rgba(255,255,255,0.28);
+    background: rgba(30,41,59,0.92);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .credit-footer {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(56, 189, 248, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-align: center;
+  }
+  .credit-footer span { color: #67e8f9; font-weight: 800; }
+
+  .pause-panel { max-width: 360px; }
+  .pause-btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+  /* Finish Certificate */
+  .res-head-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 6px 0;
+    flex-wrap: wrap;
+  }
+  #res-portrait {
+    width: 180px;
+    height: 94px;
+    border-radius: 12px;
+    border: 2px solid #fbbf24;
+    background: #38bdf8;
+    display: block;
+  }
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin: 8px 0 10px;
+    text-align: left;
+  }
+  @media (min-width: 600px) { .res-grid { grid-template-columns: repeat(4, 1fr); } }
+  .res-stat {
+    background: rgba(30,41,59,0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 11px;
+    padding: 6px 8px;
+  }
+  .res-stat small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+  .res-stat strong { font-size: 13px; color: #fff; font-family: ui-monospace, "PingFang TC", monospace; }
+
+  .table-wrap { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+  .club-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    background: rgba(2, 6, 23, 0.65);
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .club-table th { background: rgba(56,189,248,0.22); color: #7dd3fc; padding: 6px; font-weight: 800; white-space: nowrap; }
+  .club-table td { padding: 5px 6px; border-top: 1px solid rgba(255,255,255,0.08); font-weight: 700; }
+  .club-table tr.me { background: rgba(163,230,53,0.16); color: #bef264; }
+  .res-btn-row { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  @media (min-width: 600px) { .res-btn-row { grid-template-columns: 1.3fr 1fr 1.2fr; } }
+  .copy-toast { margin-top: 5px; font-size: 11.5px; color: #bef264; font-weight: 800; min-height: 16px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HUD -->
+  <header id="hud">
+    <div class="hud-row">
+      <div class="hud-metrics">
+        <div class="m-box">
+          <span class="m-lbl">時速 km/h</span>
+          <span class="m-val" id="hud-speed">0</span>
+          <div class="rpm-track"><div id="hud-rpm-fill"></div></div>
+        </div>
+        <div class="m-box">
+          <span class="m-lbl">剩餘里程</span>
+          <span class="m-val" id="hud-dist">58.0K</span>
+        </div>
+        <div class="m-box">
+          <span class="m-lbl">計時</span>
+          <span class="m-val" id="hud-time">00:00</span>
+        </div>
+        <div class="m-box">
+          <span class="m-lbl">名次</span>
+          <span class="m-val" id="hud-rank" style="color:#fde047">1/10</span>
+        </div>
+        <span id="hud-section">新店北宜起點</span>
+      </div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="btn-sound" title="音效">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="暫停">⏸</button>
+      </div>
+    </div>
+    <div id="radar-wrap"><canvas id="radar-canvas"></canvas></div>
+  </header>
+
+  <!-- GAME STAGE -->
+  <div id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="cam-warn">📷 前方測速照相 限速 50 km/h (200m)</div>
+    <div id="drift-warn">⚠️ 過彎太快！小心滑出車道</div>
+    <div id="toast-stack"></div>
+    <div id="flash-fx"></div>
+
+    <!-- 5-Second Speed Ticket Pull-over Overlay -->
+    <div id="ticket-overlay">
+      <div class="ticket-card">
+        <h2>📸 超速被拍！路邊臨停反省 5 秒</h2>
+        <p id="ticket-msg">通過測速照相超速，依規定停路邊休息 5 秒！</p>
+        <div id="ticket-sec">5.0s</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTROLS (HOLD-TO-ACCELERATE ONLY) -->
+  <div id="controls">
+    <div class="ctrl-group steer-group">
+      <button class="ctrl-btn" id="btn-left">◀ 左轉<small>按住</small></button>
+      <button class="ctrl-btn" id="btn-right">右轉 ▶<small>按住</small></button>
+    </div>
+    <div class="ctrl-group pedal-group">
+      <button class="ctrl-btn" id="btn-brake">🛑 煞車<small>按住減速</small></button>
+      <button class="ctrl-btn" id="btn-gas">🏍️ 按住油門<small>順暢加速</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- 10-RIDER SELECTION OVERLAY -->
+<div class="overlay" id="title-overlay">
+  <div class="panel">
+    <div class="panel-scroll">
+      <div class="panel-top-bar">
+        <div class="title-badge">台9線 北宜公路 • 10位車手同場精裝版</div>
+        <div class="top-right-btns">
+          <button class="icon-btn" id="btn-sound-title">🔊</button>
+        </div>
+      </div>
+      <h1>北宜公路：台9線衝刺</h1>
+      <p class="lead">按住「油門」即可順暢加速，過彎別太快小心滑到對向或摔車！遇測速照相請減速，超速將強制停路邊反省 5 秒。</p>
+      <div class="rider-grid" id="rider-grid"></div>
+    </div>
+    <div class="panel-sticky-foot">
+      <div class="mode-grid">
+        <button class="mode-btn" data-mode="fast">⚡ 3分鐘快玩版<small>節奏超爽快</small></button>
+        <button class="mode-btn selected" data-mode="standard">🏍️ 5分鐘標準版<small>推薦體驗</small></button>
+        <button class="mode-btn" data-mode="endurance">🔥 8分鐘耐力版<small>完整跑山</small></button>
+      </div>
+      <div class="foot-actions">
+        <button class="reroll-btn" id="btn-reroll">🎲 隨機重骰屬性</button>
+        <button class="primary-btn" id="btn-start">🏁 開始出發！GO</button>
+      </div>
+      <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="overlay hidden" id="pause-overlay">
+  <div class="panel pause-panel">
+    <div class="panel-scroll">
+      <div class="title-badge">山道暫停中</div>
+      <h1 style="margin-top:6px;">坪林喝杯茶休息一下！</h1>
+      <div class="pause-btn-stack">
+        <button class="primary-btn" id="btn-resume">▶ 繼續跑山</button>
+        <button class="secondary-btn" id="btn-pause-restart">🔄 重新出發</button>
+        <button class="secondary-btn" id="btn-pause-menu">🏠 返回車手選單</button>
+      </div>
+      <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- FINISH CERTIFICATE OVERLAY -->
+<div class="overlay hidden" id="result-overlay">
+  <div class="panel">
+    <div class="panel-scroll">
+      <div class="title-badge">台9線 北宜公路 完騎認證</div>
+      <h1 id="res-heading">🏁 抵達宜蘭頭城終點！</h1>
+      <div class="res-head-wrap">
+        <canvas id="res-portrait"></canvas>
+        <div style="text-align:left;max-width:300px;">
+          <div style="font-size:16px;font-weight:900;color:#fff" id="res-rider-title">金男 • 白色 宏佳騰 MY150</div>
+          <p class="lead" id="res-sub" style="margin:4px 0 0;text-align:left;">完成 58K 北宜公路挑戰！</p>
+        </div>
+      </div>
+      <div class="res-grid">
+        <div class="res-stat"><small>完騎時間</small><strong id="res-time">04:52</strong></div>
+        <div class="res-stat"><small>平均 / 最高時速</small><strong id="res-spd">78 / 112 km/h</strong></div>
+        <div class="res-stat"><small>罰單 / 追焦 / 摔車</small><strong id="res-cam">0張 / 5張 / 0次</strong></div>
+        <div class="res-stat"><small>跑團名次</small><strong id="res-rank">第 1 名 / 10人</strong></div>
+      </div>
+      <div style="text-align:left;font-size:12px;font-weight:900;color:#7dd3fc;margin-bottom:4px;">🏆 北宜跑團 10 人最終排行榜</div>
+      <div class="table-wrap">
+        <table class="club-table">
+          <thead>
+            <tr><th>名次</th><th>車手</th><th>愛車</th><th>完騎時間</th><th>罰單</th><th>賽況紀錄</th></tr>
+          </thead>
+          <tbody id="club-tbody"></tbody>
+        </table>
+      </div>
+      <div class="res-btn-row">
+        <button class="primary-btn" id="btn-replay">再跑一趟（重新隨機賽況）</button>
+        <button class="secondary-btn" id="btn-reselect">更換車手</button>
+        <button class="secondary-btn" id="btn-copy">📋 複製戰績分享給車友</button>
+      </div>
+      <div class="copy-toast" id="copy-toast"></div>
+      <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. 10 RIDERS & BIKE DATA + GAME MODES
+     ========================================================= */
+  const TOTAL_DIST_KM = 58.0;
+  const MODES = {
+    fast:      { label: '3分鐘快玩版', scale: 1.90 },
+    standard:  { label: '5分鐘標準版', scale: 1.15 },
+    endurance: { label: '8分鐘耐力版', scale: 0.72 }
+  };
+
+  const RIDERS = [
+    {
+      id: 'jinnan', name: '金男', short: '金',
+      bike: '白色 宏佳騰 MY150', bikeType: 'naked', typeBadge: '街車檔車',
+      bikeColor: '#f8fafc', bikeAccent: '#38bdf8', rimAccent: '#cbd5e1',
+      baseStats: { top: 82, accel: 80, corner: 84 },
+      style: {
+        build: 'slim', skin: '#e5b593', hair: '#1e293b', hairStyle: 'short',
+        shirt: '#fef3c7', stripe: null, collar: false, strap: false,
+        sleeves: '#0f172a', gaiter: '#334155', pants: '#1e3a8a', shoes: '#334155',
+        helmet: '#f8fafc', glasses: true, sunglasses: false
+      }
+    },
+    {
+      id: 'tom', name: 'Tom', short: 'T',
+      bike: '白色 Honda MSX125', bikeType: 'mini', typeBadge: '小檔車',
+      bikeColor: '#f8fafc', bikeAccent: '#eab308', rimAccent: '#fbbf24',
+      baseStats: { top: 76, accel: 82, corner: 92 },
+      style: {
+        build: 'normal', skin: '#ecc2a0', hair: '#64748b', hairStyle: 'short',
+        shirt: '#f8fafc', stripe: null, collar: false, strap: true,
+        sleeves: null, gaiter: null, pants: '#0f172a', shoes: '#1e293b',
+        helmet: '#eab308', glasses: true, sunglasses: false
+      }
+    },
+    {
+      id: 'ethan', name: 'Ethan', short: 'E',
+      bike: '白色 Honda Vario 150', bikeType: 'scooter', typeBadge: '運動速克達',
+      bikeColor: '#f8fafc', bikeAccent: '#14b8a6', rimAccent: '#94a3b8',
+      baseStats: { top: 84, accel: 85, corner: 82 },
+      style: {
+        build: 'normal', skin: '#dda984', hair: '#0f172a', hairStyle: 'short',
+        shirt: '#111827', stripe: null, collar: false, strap: false,
+        sleeves: '#111827', gaiter: '#334155', pants: '#0f172a', shoes: '#facc15',
+        helmet: '#14b8a6', glasses: false, sunglasses: true
+      }
+    },
+    {
+      id: 'jianzhi', name: '建志', short: '志',
+      bike: '白色 Honda Vario 150', bikeType: 'scooter', typeBadge: '運動速克達',
+      bikeColor: '#f8fafc', bikeAccent: '#06b6d4', rimAccent: '#94a3b8',
+      baseStats: { top: 84, accel: 85, corner: 83 },
+      style: {
+        build: 'normal', skin: '#e4b38f', hair: '#0f172a', hairStyle: 'bangs',
+        shirt: '#94a3b8', stripe: '#22d3ee', collar: false, strap: true,
+        sleeves: '#0f172a', gaiter: '#334155', pants: '#1d4ed8', shoes: '#f8fafc',
+        helmet: '#06b6d4', glasses: false, sunglasses: false
+      }
+    },
+    {
+      id: 'adu', name: '阿度', short: '度',
+      bike: '紅色 Honda CRF300L', bikeType: 'dual', typeBadge: '越野檔車',
+      bikeColor: '#dc2626', bikeAccent: '#ef4444', rimAccent: '#cbd5e1',
+      baseStats: { top: 92, accel: 90, corner: 84 },
+      style: {
+        build: 'normal', skin: '#d7a17b', hair: '#1e293b', hairStyle: 'short',
+        shirt: '#bae6fd', stripe: null, collar: true, strap: false,
+        sleeves: '#bae6fd', gaiter: '#15803d', pants: '#d6d3d1', shoes: '#f8fafc',
+        helmet: '#dc2626', glasses: false, sunglasses: true
+      }
+    },
+    {
+      id: 'zhandong', name: '詹董', short: '詹',
+      bike: '白色 Honda MSX125', bikeType: 'mini', typeBadge: '小檔車',
+      bikeColor: '#f8fafc', bikeAccent: '#f59e0b', rimAccent: '#fbbf24',
+      baseStats: { top: 76, accel: 81, corner: 90 },
+      style: {
+        build: 'sturdy', skin: '#e0ae8a', hair: '#0f172a', hairStyle: 'short',
+        shirt: '#94a3b8', stripe: null, collar: false, strap: false,
+        sleeves: null, gaiter: null, pants: '#0f172a', shoes: '#1e293b',
+        helmet: '#38bdf8', glasses: true, sunglasses: false
+      }
+    },
+    {
+      id: 'zhengzong', name: '鄭總', short: '鄭',
+      bike: 'Yamaha CUXI 100', bikeType: 'cuxi', typeBadge: '輕巧速克達',
+      bikeColor: '#fef9c3', bikeAccent: '#f472b6', rimAccent: '#cbd5e1',
+      baseStats: { top: 72, accel: 79, corner: 91 },
+      style: {
+        build: 'slim', skin: '#e8bc9a', hair: '#1e293b', hairStyle: 'short',
+        shirt: '#38bdf8', stripe: null, collar: true, strap: false,
+        sleeves: null, gaiter: null, pants: '#334155', shoes: '#1e293b',
+        helmet: '#f472b6', glasses: true, sunglasses: false
+      }
+    },
+    {
+      id: 'xiaocheng', name: '小誠', short: '誠',
+      bike: '黑色 Honda MSX125', bikeType: 'mini', typeBadge: '小檔車',
+      bikeColor: '#18181b', bikeAccent: '#ef4444', rimAccent: '#fbbf24',
+      baseStats: { top: 78, accel: 83, corner: 92 },
+      style: {
+        build: 'slim', skin: '#e2b28e', hair: '#0f172a', hairStyle: 'short',
+        shirt: '#334155', stripe: '#f8fafc', collar: false, strap: false,
+        sleeves: null, gaiter: null, pants: '#0f172a', shoes: '#ef4444',
+        helmet: '#18181b', glasses: false, sunglasses: false
+      }
+    },
+    {
+      id: 'taco', name: 'Taco', short: 'Ta',
+      bike: '白色 Honda Lead 125', bikeType: 'lead', typeBadge: '平踏速克達',
+      bikeColor: '#f8fafc', bikeAccent: '#2dd4bf', rimAccent: '#cbd5e1',
+      baseStats: { top: 79, accel: 82, corner: 86 },
+      style: {
+        build: 'normal', skin: '#e3b390', hair: '#1e293b', hairStyle: 'short',
+        shirt: '#10b981', stripe: null, collar: false, strap: false,
+        sleeves: null, gaiter: null, pants: '#1e293b', shoes: '#f8fafc',
+        helmet: '#2dd4bf', glasses: false, sunglasses: false
+      }
+    },
+    {
+      id: 'ayuan', name: '阿元', short: '元',
+      bike: '黑色 Yamaha NMAX 155', bikeType: 'nmax', typeBadge: '跑旅速克達',
+      bikeColor: '#18181b', bikeAccent: '#c084fc', rimAccent: '#fbbf24',
+      baseStats: { top: 88, accel: 86, corner: 83 },
+      style: {
+        build: 'chubby', skin: '#e6b895', hair: '#1e293b', hairStyle: 'buzz',
+        shirt: '#475569', stripe: '#a855f7', collar: false, strap: false,
+        sleeves: null, gaiter: null, pants: '#0f172a', shoes: '#38bdf8',
+        helmet: '#c084fc', glasses: true, sunglasses: false
+      }
+    }
+  ];
+
+  let selectedId = 'jinnan';
+  let currentMode = 'standard';
+  const getRider = () => RIDERS.find(r => r.id === selectedId) || RIDERS[0];
+
+  function rerollAllStats() {
+    RIDERS.forEach(r => {
+      const jitter = (v) => Math.max(58, Math.min(99, Math.round(v + (Math.random() - 0.5) * 24)));
+      r.stats = {
+        top: jitter(r.baseStats.top),
+        accel: jitter(r.baseStats.accel),
+        corner: jitter(r.baseStats.corner)
+      };
+    });
+  }
+  rerollAllStats();
+
+  /* =========================================================
+     2. WEB AUDIO API SYNTHESIZER
+     ========================================================= */
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null, engineOsc = null, engineGain = null, soundOn = true;
+
+  function unlockAudio() {
+    if (!AudioCtx) return;
+    try {
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineOsc.type = 'sawtooth';
+        engineOsc.frequency.value = 55;
+        engineGain.gain.value = 0;
+        engineOsc.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    } catch (e) {}
+  }
+
+  function updateEngineSound(speedKmh, gasHeld, active, bikeType = 'naked') {
+    if (!audioCtx || !engineOsc || !engineGain) return;
+    try {
+      const now = audioCtx.currentTime;
+      if (!soundOn || !active) {
+        engineGain.gain.setTargetAtTime(0, now, 0.08);
+        return;
+      }
+      let freq;
+      if (bikeType === 'cuxi') {
+        engineOsc.type = 'triangle';
+        freq = 84 + speedKmh * 1.42 + (gasHeld ? 20 : 0);
+      } else if (bikeType === 'scooter' || bikeType === 'lead') {
+        engineOsc.type = 'triangle';
+        freq = 64 + speedKmh * 1.15 + (gasHeld ? 16 : 0);
+      } else if (bikeType === 'nmax') {
+        engineOsc.type = 'triangle';
+        freq = 54 + speedKmh * 1.02 + (gasHeld ? 15 : 0);
+      } else {
+        engineOsc.type = 'sawtooth';
+        const gearRev = (speedKmh % 28) * 2.5 + Math.floor(speedKmh / 28) * 18;
+        freq = 50 + gearRev + (gasHeld ? 14 : 0);
+      }
+      const vol = 0.022 + Math.min(0.04, (speedKmh / 140) * 0.034) + (gasHeld ? 0.012 : 0);
+      engineOsc.frequency.setTargetAtTime(freq, now, 0.05);
+      engineGain.gain.setTargetAtTime(vol, now, 0.06);
+    } catch (e) {}
+  }
+
+  function playTone(freq, type = 'sine', dur = 0.1, vol = 0.08, delay = 0, endFreq = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + dur);
+    } catch (e) {}
+  }
+
+  const SFX = {
+    click:   () => playTone(620, 'sine', 0.06, 0.06, 0, 820),
+    shutter: () => { playTone(1200, 'square', 0.04, 0.08, 0, 420); playTone(900, 'triangle', 0.06, 0.07, 0.05, 300); },
+    ticket:  () => { playTone(520, 'sawtooth', 0.14, 0.08, 0, 380); playTone(380, 'sawtooth', 0.2, 0.08, 0.15, 260); },
+    crash:   () => playTone(140, 'sawtooth', 0.28, 0.11, 0, 42),
+    screech: () => playTone(920, 'sawtooth', 0.09, 0.03, 0, 680),
+    horn:    () => { playTone(390, 'sawtooth', 0.09, 0.05, 0, 385); playTone(490, 'sawtooth', 0.11, 0.05, 0.01, 485); },
+    finish:  () => [523,659,784,1046,1318].forEach((f,i) => playTone(f, 'triangle', 0.18, 0.08, i * 0.08))
+  };
+
+  /* =========================================================
+     3. SELECTION PREVIEW RENDERER (260x136 FIXED LOGICAL SPACE)
+     ========================================================= */
+  function rr(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function drawWheel(c, x, y, r, rimColor, knobby = false) {
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = '#0f172a';
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+    if (knobby) {
+      c.strokeStyle = '#0f172a'; c.lineWidth = 2.4;
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+        c.beginPath();
+        c.moveTo(Math.cos(a) * (r - 1), Math.sin(a) * (r - 1));
+        c.lineTo(Math.cos(a) * (r + 2.4), Math.sin(a) * (r + 2.4));
+        c.stroke();
+      }
+    }
+    c.strokeStyle = rimColor || '#cbd5e1'; c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, r * 0.62, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = '#64748b';
+    c.beginPath(); c.arc(0, 0, r * 0.28, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  function drawSideProfileBike(c, r) {
+    c.save();
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+
+    if (r.bikeType === 'nmax') {
+      // ===== BLACK YAMAHA NMAX 155: MAXI-SCOOTER WITH CENTER BACKBONE & WINDSCREEN =====
+      drawWheel(c, -32, -13, 13.5, r.rimAccent, false);
+      drawWheel(c, 34, -13, 13.5, r.rimAccent, false);
+      // Chunky black muffler & dual piggyback rear shocks
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-14, -14); c.lineTo(-40, -24); c.lineTo(-37, -30); c.lineTo(-12, -19); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(-27, -20); c.lineTo(-22, -35); c.stroke();
+      // Center backbone tunnel (NO flat floorboard!)
+      c.fillStyle = '#18181b'; c.strokeStyle = '#475569'; c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-39, -35); c.lineTo(-10, -37); c.lineTo(6, -29); c.lineTo(19, -49);
+      c.lineTo(39, -40); c.lineTo(42, -24); c.lineTo(24, -14); c.lineTo(-24, -15);
+      c.closePath(); c.fill(); c.stroke();
+      // Boomerang metallic trim
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(-10, -24); c.quadraticCurveTo(6, -30, 16, -42); c.stroke();
+      // Wide plush stepped touring seat
+      c.fillStyle = '#0f172a'; c.strokeStyle = '#334155'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-36, -41); c.lineTo(-16, -42); c.lineTo(-8, -36); c.lineTo(8, -36); c.lineTo(8, -32); c.lineTo(-35, -34); c.closePath(); c.fill(); c.stroke();
+      // Tall smoked dark windscreen
+      c.fillStyle = 'rgba(15,23,42,0.78)'; c.strokeStyle = '#94a3b8'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(22, -49); c.lineTo(30, -67); c.lineTo(35, -63); c.lineTo(32, -45); c.closePath(); c.fill(); c.stroke();
+      // Sharp twin LED headlight
+      c.fillStyle = '#38bdf8';
+      c.beginPath(); c.moveTo(37, -36); c.lineTo(43, -31); c.lineTo(37, -28); c.closePath(); c.fill();
+    } else if (r.bikeType === 'lead') {
+      // ===== WHITE HONDA LEAD 125: SLEEK FLAT-FLOOR URBAN SCOOTER + SILVER GRAB RAIL =====
+      drawWheel(c, -29, -11, 11.5, r.rimAccent, false);
+      drawWheel(c, 31, -13, 13, r.rimAccent, false);
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      rr(c, -31, -19, 24, 8, 4); c.fill(); c.stroke();
+      // Generous open flat floorboard
+      c.fillStyle = '#1e293b'; c.fillRect(-8, -14, 24, 4.5);
+      // Rounded roomy white under-seat rear body
+      c.fillStyle = '#f8fafc'; c.strokeStyle = '#0f172a'; c.lineWidth = 2.1;
+      c.beginPath();
+      c.moveTo(-38, -35); c.quadraticCurveTo(-22, -39, -7, -35); c.lineTo(-4, -15); c.lineTo(-27, -16);
+      c.closePath(); c.fill(); c.stroke();
+      // Sleek silver aluminum rear grab rail
+      c.strokeStyle = '#cbd5e1'; c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(-33, -38); c.lineTo(-43, -38); c.lineTo(-40, -33); c.stroke();
+      // Comfortable seat
+      c.fillStyle = '#1e293b'; rr(c, -33, -41, 26, 7, 3.5); c.fill(); c.stroke();
+      // Smooth front shield with signature metallic V-chrome garnish
+      c.fillStyle = '#f8fafc'; c.strokeStyle = '#0f172a'; c.lineWidth = 2.1;
+      c.beginPath();
+      c.moveTo(15, -14); c.lineTo(18, -48); c.lineTo(34, -44); c.lineTo(37, -24); c.lineTo(25, -14);
+      c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(31, -40); c.lineTo(35, -31); c.stroke();
+      // Handlebar headlight cowl
+      c.fillStyle = '#f8fafc'; rr(c, 16, -57, 15, 10, 4); c.fill(); c.stroke();
+      c.fillStyle = '#fef08a'; rr(c, 27, -55, 5, 6, 2); c.fill();
+    } else if (r.bikeType === 'cuxi') {
+      // ===== YAMAHA CUXI 100: CUTE RETRO ROUNDED-SQUARE SCOOTER =====
+      drawWheel(c, -26, -11, 11, r.rimAccent, false);
+      drawWheel(c, 26, -11, 11, r.rimAccent, false);
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      rr(c, -29, -18, 22, 8, 4); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; c.fillRect(-7, -14, 23, 4.5);
+      c.fillStyle = r.bikeColor; c.strokeStyle = '#0f172a'; c.lineWidth = 2.1;
+      rr(c, -35, -36, 30, 22, 7); c.fill(); c.stroke();
+      c.fillStyle = '#e2e8f0'; rr(c, -31, -30, 22, 8, 4); c.fill();
+      c.fillStyle = '#5c4033'; rr(c, -32, -42, 24, 7, 3.5); c.fill(); c.stroke();
+      c.strokeStyle = '#e2e8f0'; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(-34, -39); c.lineTo(-40, -39); c.lineTo(-39, -34); c.stroke();
+      c.fillStyle = r.bikeColor; c.strokeStyle = '#0f172a'; c.lineWidth = 2.1;
+      rr(c, 14, -46, 17, 32, 6); c.fill(); c.stroke();
+      c.fillStyle = r.bikeColor; rr(c, 15, -57, 15, 11, 4); c.fill(); c.stroke();
+      c.fillStyle = '#fef08a'; rr(c, 25, -55, 6, 7, 2); c.fill(); c.stroke();
+    } else if (r.bikeType === 'scooter') {
+      // ===== HONDA VARIO 150: SHARP SPORT SCOOTER =====
+      drawWheel(c, -30, -13, 13, r.rimAccent, false);
+      drawWheel(c, 30, -13, 13, r.rimAccent, false);
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      rr(c, -32, -21, 25, 9, 4); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; c.fillRect(-7, -15, 24, 4.5);
+      c.fillStyle = r.bikeColor; c.strokeStyle = '#0f172a'; c.lineWidth = 2.1;
+      c.beginPath(); c.moveTo(-38, -33); c.lineTo(-9, -35); c.lineTo(-4, -15); c.lineTo(-24, -17); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = r.bikeAccent;
+      c.beginPath(); c.moveTo(-34, -28); c.lineTo(-11, -30); c.lineTo(-12, -26); c.lineTo(-33, -25); c.closePath(); c.fill();
+      c.fillStyle = '#111827'; rr(c, -33, -40, 27, 7, 3); c.fill(); c.stroke();
+      c.fillStyle = r.bikeColor;
+      c.beginPath(); c.moveTo(15, -15); c.lineTo(20, -49); c.lineTo(35, -42); c.lineTo(38, -26); c.lineTo(25, -15); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8';
+      c.beginPath(); c.moveTo(34, -37); c.lineTo(39, -32); c.lineTo(34, -29); c.closePath(); c.fill();
+      c.fillStyle = '#1e293b'; rr(c, 15, -55, 14, 7, 3); c.fill(); c.stroke();
+    } else if (r.bikeType === 'dual') {
+      // ===== HONDA CRF300L: TALL RED DUAL-SPORT =====
+      drawWheel(c, -32, -15, 15, r.rimAccent, true);
+      drawWheel(c, 34, -16, 16, r.rimAccent, true);
+      c.fillStyle = '#94a3b8'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      c.fillRect(-11, -32, 19, 14); c.strokeRect(-11, -32, 19, 14);
+      c.strokeStyle = '#eab308'; c.lineWidth = 3.8;
+      c.beginPath(); c.moveTo(34, -16); c.lineTo(17, -60); c.stroke();
+      c.strokeStyle = '#f8fafc'; c.lineWidth = 4.5;
+      c.beginPath(); c.moveTo(30, -24); c.lineTo(25, -39); c.stroke();
+      c.fillStyle = '#dc2626'; c.strokeStyle = '#0f172a'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(21, -47); c.quadraticCurveTo(35, -52, 45, -45); c.lineTo(42, -42); c.lineTo(20, -43); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#475569';
+      c.beginPath(); c.moveTo(-14, -36); c.lineTo(-36, -45); c.lineTo(-34, -49); c.lineTo(-12, -40); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#dc2626';
+      c.beginPath(); c.moveTo(-39, -46); c.lineTo(-10, -42); c.lineTo(17, -52); c.lineTo(21, -37); c.lineTo(2, -32); c.lineTo(-15, -37); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#2563eb'; c.fillRect(2, -45, 11, 4);
+      c.fillStyle = '#f8fafc';
+      c.beginPath(); c.moveTo(-26, -42); c.lineTo(-10, -41); c.lineTo(-12, -34); c.lineTo(-24, -36); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#991b1b';
+      c.beginPath(); c.moveTo(-29, -46); c.lineTo(9, -47); c.lineTo(12, -51); c.lineTo(-28, -49); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#f8fafc'; c.fillRect(18, -58, 9, 10); c.strokeRect(18, -58, 9, 10);
+      c.fillStyle = '#fef08a'; c.fillRect(24, -56, 3, 6);
+    } else if (r.bikeType === 'mini') {
+      // ===== HONDA MSX125 (WHITE OR BLACK): GOLD INVERTED FORKS + FAT 12" TIRES =====
+      drawWheel(c, -26, -13, 13, r.rimAccent, false);
+      drawWheel(c, 26, -13, 13, r.rimAccent, false);
+      c.fillStyle = '#64748b'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      c.fillRect(-10, -26, 20, 12); c.strokeRect(-10, -26, 20, 12);
+      c.strokeStyle = '#ef4444'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-14, -20); c.lineTo(-9, -31); c.stroke();
+      c.fillStyle = '#334155'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-7, -16); c.lineTo(-29, -24); c.lineTo(-27, -29); c.lineTo(-5, -20); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#eab308'; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(26, -13); c.lineTo(15, -48); c.stroke();
+      c.strokeStyle = '#fef08a'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(24, -18); c.lineTo(16, -44); c.stroke();
+      c.fillStyle = r.bikeColor; c.strokeStyle = r.bikeColor === '#18181b' ? '#475569' : '#0f172a'; c.lineWidth = 2.1;
+      c.beginPath();
+      c.moveTo(-32, -39); c.lineTo(-11, -36); c.lineTo(5, -47); c.lineTo(19, -41); c.lineTo(13, -28); c.lineTo(-11, -30);
+      c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = r.bikeAccent; c.fillRect(1, -40, 13, 4);
+      c.fillStyle = '#0f172a'; c.strokeStyle = '#334155'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(-28, -41); c.lineTo(-3, -38); c.lineTo(-2, -34); c.lineTo(-27, -36); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; c.strokeStyle = '#0f172a';
+      rr(c, 17, -48, 9, 10, 2); c.fill(); c.stroke();
+      c.fillStyle = '#38bdf8'; c.fillRect(23, -46, 3, 6);
+    } else {
+      // ===== AEON MY150: CLASSIC STREET MANUAL BIKE =====
+      drawWheel(c, -29, -14, 14, r.rimAccent, false);
+      drawWheel(c, 29, -14, 14, r.rimAccent, false);
+      c.fillStyle = '#cbd5e1'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      c.fillRect(-11, -32, 20, 16); c.strokeRect(-11, -32, 20, 16);
+      c.strokeStyle = '#475569'; c.lineWidth = 1.2;
+      for (let fy = -29; fy <= -20; fy += 3.2) { c.beginPath(); c.moveTo(-9, fy); c.lineTo(7, fy); c.stroke(); }
+      c.fillStyle = '#e2e8f0'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-5, -16); c.lineTo(-33, -24); c.lineTo(-32, -28); c.lineTo(-4, -20); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#94a3b8'; c.lineWidth = 3.5;
+      c.beginPath(); c.moveTo(29, -14); c.lineTo(17, -51); c.stroke();
+      c.fillStyle = r.bikeColor; c.strokeStyle = '#0f172a'; c.lineWidth = 2.1;
+      c.beginPath(); c.moveTo(-4, -36); c.quadraticCurveTo(5, -50, 19, -45); c.lineTo(18, -34); c.lineTo(-3, -32); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = r.bikeAccent; c.fillRect(1, -40, 12, 3.5);
+      c.fillStyle = '#111827'; rr(c, -33, -40, 30, 7, 3); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; c.beginPath(); c.arc(24, -45, 6, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#fef08a'; c.beginPath(); c.arc(27, -45, 3.8, -Math.PI/2, Math.PI/2); c.fill();
+    }
+    c.restore();
+  }
+
+  function drawChibiRiderStanding(c, r, bobY = 0) {
+    const st = r.style;
+    const torsoW = st.build === 'slim' ? 25 : (st.build === 'chubby' ? 37 : (st.build === 'sturdy' ? 34 : 30));
+    const legW = st.build === 'slim' ? 8.5 : (st.build === 'chubby' ? 11.5 : 10);
+
+    c.save();
+    c.translate(0, bobY);
+    c.strokeStyle = '#0f172a';
+    c.lineWidth = 2.3;
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+
+    c.fillStyle = 'rgba(15,23,42,0.28)';
+    c.beginPath(); c.ellipse(0, 2, 18, 4.5, 0, 0, Math.PI * 2); c.fill();
+
+    // Legs & Shoes
+    c.fillStyle = st.pants;
+    rr(c, -legW - 2, -26, legW, 22, 4); c.fill(); c.stroke();
+    rr(c, 2, -26, legW, 22, 4); c.fill(); c.stroke();
+    c.fillStyle = st.shoes || '#1e293b';
+    rr(c, -legW - 4, -7, legW + 3, 7, 3); c.fill(); c.stroke();
+    rr(c, 1, -7, legW + 3, 7, 3); c.fill(); c.stroke();
+
+    // Torso
+    c.fillStyle = st.shirt;
+    rr(c, -torsoW / 2, -57, torsoW, 33, st.build === 'chubby' ? 12 : 8); c.fill(); c.stroke();
+    if (st.stripe) {
+      c.fillStyle = st.stripe;
+      c.fillRect(-torsoW / 2 + 2, -50, torsoW - 4, 4);
+      c.fillRect(-torsoW / 2 + 2, -41, torsoW - 4, 4);
+    }
+    if (st.collar) {
+      c.fillStyle = '#f8fafc';
+      c.beginPath(); c.moveTo(-7, -57); c.lineTo(0, -49); c.lineTo(7, -57); c.closePath(); c.fill(); c.stroke();
+    }
+    if (st.strap) {
+      c.strokeStyle = '#1e293b'; c.lineWidth = 3.5;
+      c.beginPath(); c.moveTo(-torsoW / 2 + 3, -55); c.lineTo(torsoW / 2 - 3, -27); c.stroke();
+      c.strokeStyle = '#0f172a'; c.lineWidth = 2.3;
+    }
+
+    // Arms
+    c.fillStyle = st.sleeves || st.skin;
+    rr(c, -torsoW / 2 - 7, -54, 7.5, 22, 3.8); c.fill(); c.stroke();
+    rr(c, torsoW / 2 - 0.5, -54, 7.5, 22, 3.8); c.fill(); c.stroke();
+
+    if (st.gaiter) {
+      c.fillStyle = st.gaiter;
+      rr(c, -8.5, -62, 17, 6.5, 3); c.fill(); c.stroke();
+    }
+
+    // Head
+    const headRx = st.build === 'chubby' ? 21.5 : 19.5;
+    c.fillStyle = st.skin;
+    c.beginPath(); c.ellipse(0, -80, headRx, 19.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+    c.fillStyle = 'rgba(244,63,94,0.22)';
+    c.beginPath(); c.ellipse(-10, -75, 4, 2.2, 0, 0, Math.PI * 2); c.ellipse(10, -75, 4, 2.2, 0, 0, Math.PI * 2); c.fill();
+
+    // Hairstyle (buzzcut for 阿元, bangs for 建志, spiky gray for Tom, short for others)
+    c.fillStyle = st.hair;
+    if (st.hairStyle === 'buzz') {
+      c.beginPath(); c.ellipse(0, -89, headRx - 2, 11, 0, Math.PI, Math.PI * 2); c.closePath(); c.fill(); c.stroke();
+    } else {
+      c.beginPath(); c.arc(0, -85, 20, Math.PI * 1.04, Math.PI * 1.96); c.closePath(); c.fill(); c.stroke();
+      if (st.hairStyle === 'bangs') {
+        c.beginPath(); c.moveTo(-14, -89); c.lineTo(-8, -84); c.lineTo(-2, -89); c.lineTo(5, -84); c.lineTo(13, -89); c.fill();
+      }
+    }
+
+    // Eyes & Glasses / Sunglasses
+    if (st.sunglasses) {
+      c.fillStyle = '#0f172a';
+      rr(c, -14, -84, 12, 7.5, 2.5); c.fill();
+      rr(c, 2, -84, 12, 7.5, 2.5); c.fill();
+      c.beginPath(); c.moveTo(-2, -81); c.lineTo(2, -81); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(-11, -82); c.lineTo(-7, -79); c.moveTo(5, -82); c.lineTo(9, -79); c.stroke();
+    } else {
+      c.fillStyle = '#0f172a';
+      c.beginPath(); c.arc(-7, -80, 2.8, 0, Math.PI * 2); c.arc(7, -80, 2.8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(-6, -81, 1.1, 0, Math.PI * 2); c.arc(8, -81, 1.1, 0, Math.PI * 2); c.fill();
+      if (st.glasses) {
+        c.fillStyle = 'rgba(224,242,254,0.22)';
+        c.strokeStyle = '#111827'; c.lineWidth = 1.9;
+        rr(c, -14, -85.5, 12, 9.5, 2); c.fill(); c.stroke();
+        rr(c, 2, -85.5, 12, 9.5, 2); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(-2, -81); c.lineTo(2, -81); c.stroke();
+      }
+    }
+
+    c.strokeStyle = '#0f172a'; c.lineWidth = 2;
+    c.beginPath(); c.arc(0, -74, 5, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+    c.restore();
+  }
+
+  const previewCanvases = {};
+  function drawRiderPreviewCard(canvasEl, r, phase) {
+    if (!canvasEl) return;
+    const cssW = canvasEl.clientWidth || 260;
+    const cssH = canvasEl.clientHeight || 136;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pw = Math.max(1, Math.round(cssW * dpr));
+    const ph = Math.max(1, Math.round(cssH * dpr));
+    if (canvasEl.width !== pw || canvasEl.height !== ph) {
+      canvasEl.width = pw;
+      canvasEl.height = ph;
+    }
+    const c = canvasEl.getContext('2d');
+    const LOG_W = 260, LOG_H = 136;
+    c.setTransform(pw / LOG_W, 0, 0, ph / LOG_H, 0, 0);
+
+    const sky = c.createLinearGradient(0, 0, 0, 90);
+    sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#bae6fd');
+    c.fillStyle = sky; c.fillRect(0, 0, LOG_W, LOG_H);
+
+    c.fillStyle = 'rgba(255,255,255,0.72)';
+    c.beginPath();
+    c.arc(46, 22, 12, 0, Math.PI * 2); c.arc(60, 20, 14, 0, Math.PI * 2);
+    c.arc(204, 26, 11, 0, Math.PI * 2); c.arc(218, 24, 13, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = '#0369a1'; c.fillRect(0, 74, LOG_W, 42);
+    c.fillStyle = '#15803d';
+    c.beginPath();
+    c.moveTo(156, 76); c.quadraticCurveTo(186, 54, 208, 67); c.quadraticCurveTo(224, 62, 244, 76);
+    c.closePath(); c.fill();
+    c.fillStyle = '#166534';
+    c.beginPath(); c.moveTo(0, 114); c.quadraticCurveTo(55, 66, 122, 114); c.closePath(); c.fill();
+
+    c.fillStyle = '#475569'; c.fillRect(0, 110, LOG_W, 26);
+    c.fillStyle = '#f8fafc'; c.fillRect(0, 110, LOG_W, 2.5);
+
+    const bob = Math.sin(phase) * 1.4;
+    c.save(); c.translate(66, 119); drawChibiRiderStanding(c, r, bob); c.restore();
+    c.save(); c.translate(178, 119 + bob * 0.4); drawSideProfileBike(c, r); c.restore();
+  }
+
+  function buildRiderGrid() {
+    const grid = document.getElementById('rider-grid');
+    grid.innerHTML = '';
+    RIDERS.forEach(r => {
+      const card = document.createElement('div');
+      card.className = `rider-card ${r.id === selectedId ? 'selected' : ''}`;
+      card.dataset.id = r.id;
+      card.innerHTML = `
+        <canvas class="rider-preview"></canvas>
+        <div class="r-name-row">
+          <span class="r-name">${r.name}</span>
+          <span class="r-type-badge ${r.bikeType}">${r.typeBadge}</span>
+        </div>
+        <div class="r-bike">${r.bike}</div>
+        <div class="r-bars">
+          <div class="stat-row"><span>極速</span><div class="stat-track"><div class="stat-fill" style="width:${r.stats.top}%;background:#38bdf8"></div></div></div>
+          <div class="stat-row"><span>加速</span><div class="stat-track"><div class="stat-fill" style="width:${r.stats.accel}%;background:#a3e635"></div></div></div>
+          <div class="stat-row"><span>過彎</span><div class="stat-track"><div class="stat-fill" style="width:${r.stats.corner}%;background:#fbbf24"></div></div></div>
+        </div>
+      `;
+      card.addEventListener('click', () => {
+        unlockAudio(); SFX.click();
+        selectedId = r.id;
+        document.querySelectorAll('.rider-card').forEach(el => el.classList.toggle('selected', el.dataset.id === selectedId));
+      });
+      grid.appendChild(card);
+      previewCanvases[r.id] = card.querySelector('canvas');
+    });
+    RIDERS.forEach(r => drawRiderPreviewCard(previewCanvases[r.id], r, 0));
+  }
+
+  /* =========================================================
+     4. MULTI-TOUCH & KEYBOARD CONTROLS (HOLD THROTTLE ONLY)
+     ========================================================= */
+  const ctrlPointers = { left: new Set(), right: new Set(), gas: new Set(), brake: new Set() };
+  const keys = { left: false, right: false, gas: false, brake: false };
+  const isHeld = (name) => ctrlPointers[name].size > 0 || keys[name];
+
+  function bindHoldButton(elId, name) {
+    const el = document.getElementById(elId);
+    const updateVisual = () => el.classList.toggle('pressed', isHeld(name));
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      unlockAudio();
+      ctrlPointers[name].add(e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      updateVisual();
+    });
+    const release = (e) => {
+      ctrlPointers[name].delete(e.pointerId);
+      updateVisual();
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', release);
+  }
+  bindHoldButton('btn-left', 'left');
+  bindHoldButton('btn-right', 'right');
+  bindHoldButton('btn-gas', 'gas');
+  bindHoldButton('btn-brake', 'brake');
+
+  function clearAllInputs() {
+    Object.values(ctrlPointers).forEach(s => s.clear());
+    keys.left = keys.right = keys.gas = keys.brake = false;
+    ['btn-left','btn-right','btn-gas','btn-brake'].forEach(id => document.getElementById(id).classList.remove('pressed'));
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') { keys.left = true; document.getElementById('btn-left').classList.add('pressed'); }
+    else if (k === 'arrowright' || k === 'd') { keys.right = true; document.getElementById('btn-right').classList.add('pressed'); }
+    else if (k === 'arrowup' || k === 'w' || k === ' ') { e.preventDefault(); unlockAudio(); keys.gas = true; document.getElementById('btn-gas').classList.add('pressed'); }
+    else if (k === 'arrowdown' || k === 's') { e.preventDefault(); keys.brake = true; document.getElementById('btn-brake').classList.add('pressed'); }
+    else if (k === 'p' || k === 'escape') { togglePause(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') { keys.left = false; document.getElementById('btn-left').classList.remove('pressed'); }
+    else if (k === 'arrowright' || k === 'd') { keys.right = false; document.getElementById('btn-right').classList.remove('pressed'); }
+    else if (k === 'arrowup' || k === 'w' || k === ' ') { keys.gas = false; document.getElementById('btn-gas').classList.remove('pressed'); }
+    else if (k === 'arrowdown' || k === 's') { keys.brake = false; document.getElementById('btn-brake').classList.remove('pressed'); }
+  });
+  window.addEventListener('blur', clearAllInputs);
+
+  /* =========================================================
+     5. BEIYI HIGHWAY 5-ZONE SCENERY, TRAFFIC & 9 AI RIDERS
+     ========================================================= */
+  const ZONES = [
+    {
+      name: '新店北宜起點・溪谷林道', short: '📍 新店溪谷林道',
+      start: 0.0, end: 0.20,
+      skyTop: '#0284c7', skyBot: '#bae6fd', hill: '#166534', grassA: '#15803d', grassB: '#166534'
+    },
+    {
+      name: '石碇千島湖・翠綠茶園', short: '📍 石碇千島湖茶園',
+      start: 0.20, end: 0.42,
+      skyTop: '#0369a1', skyBot: '#a5f3fc', hill: '#15803d', grassA: '#16a34a', grassB: '#15803d'
+    },
+    {
+      name: '坪林茶鄉・財茂彎杉木林蔭', short: '📍 坪林財茂彎林蔭',
+      start: 0.42, end: 0.64,
+      skyTop: '#0f766e', skyBot: '#bbf7d0', hill: '#14532d', grassA: '#14532d', grassB: '#064e3b'
+    },
+    {
+      name: '石牌縣界公園・山嵐雲海芒草', short: '📍 石牌縣界雲海',
+      start: 0.64, end: 0.84,
+      skyTop: '#1d4ed8', skyBot: '#fde68a', hill: '#3f6212', grassA: '#4d7c0f', grassB: '#3f6212'
+    },
+    {
+      name: '九彎十八拐・蘭陽平原龜山島', short: '📍 九彎十八拐海景',
+      start: 0.84, end: 1.01,
+      skyTop: '#c2410c', skyBot: '#fed7aa', hill: '#166534', grassA: '#15803d', grassB: '#1e3a8a'
+    }
+  ];
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function lerpColor(a, b, t) {
+    const ca = hexToRgb(a), cb = hexToRgb(b);
+    const r = Math.round(ca[0] + (cb[0] - ca[0]) * t);
+    const g = Math.round(ca[1] + (cb[1] - ca[1]) * t);
+    const bl = Math.round(ca[2] + (cb[2] - ca[2]) * t);
+    return `rgb(${r},${g},${bl})`;
+  }
+  function getZoneIndex(km) {
+    const p = Math.min(0.999, Math.max(0, km / TOTAL_DIST_KM));
+    for (let i = 0; i < ZONES.length; i++) {
+      if (p >= ZONES[i].start && p < ZONES[i].end) return i;
+    }
+    return ZONES.length - 1;
+  }
+  function getZonePalette(km) {
+    const p = Math.min(0.999, Math.max(0, km / TOTAL_DIST_KM));
+    const idx = getZoneIndex(km);
+    const cur = ZONES[idx];
+    const next = ZONES[Math.min(ZONES.length - 1, idx + 1)];
+    const blendWindow = 0.04;
+    let t = 0;
+    if (idx < ZONES.length - 1 && p > cur.end - blendWindow) {
+      t = Math.min(1, Math.max(0, (p - (cur.end - blendWindow)) / blendWindow));
+    }
+    return {
+      idx, zone: cur,
+      skyTop: lerpColor(cur.skyTop, next.skyTop, t),
+      skyBot: lerpColor(cur.skyBot, next.skyBot, t),
+      hill: lerpColor(cur.hill, next.hill, t),
+      grassA: lerpColor(cur.grassA, next.grassA, t),
+      grassB: lerpColor(cur.grassB, next.grassB, t)
+    };
+  }
+
+  function getRoadCurve(km) {
+    if (km < 3) return Math.sin(km * 1.1) * 0.35;
+    if (km < 16) return Math.sin(km * 0.9) * 0.95 + Math.cos(km * 1.7) * 0.45;
+    if (km < 34) return Math.sin(km * 1.15) * 1.25 + Math.sin(km * 2.3) * 0.55;
+    if (km < 52) return Math.sin(km * 1.85) * 2.25;
+    return Math.sin(km * 0.8) * 0.5;
+  }
+  function getRoadHill(km) {
+    return Math.sin(km * 0.45) * 0.65 + Math.cos(km * 0.95) * 0.35;
+  }
+
+  let state = 'title';
+  let player = { km: 0, x: 0.48, speed: 0, lean: 0, wheelPhase: 0, crashTimer: 0, graceTimer: 0, ticketTimer: 0, shakeTimer: 0, maxSpeed: 0, tickets: 0, photos: 0, crashes: 0 };
+  let raceTime = 0, uiPhase = 0, screechCooldown = 0, lastZoneIdx = 0;
+  let speedCams = [], photoSpots = [], traffic = [], aiRiders = [], smokePuffs = [], roadParticles = [], sceneryProps = [];
+  let shareText = '';
+
+  function spawnRoadBurst(km, x, count = 14) {
+    for (let i = 0; i < count; i++) {
+      roadParticles.push({
+        km: km + (Math.random() - 0.5) * 0.004,
+        x: x + (Math.random() - 0.5) * 0.14,
+        yOff: 12 + Math.random() * 24,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: 35 + Math.random() * 65,
+        color: i % 3 === 0 ? '#e2e8f0' : (i % 2 === 0 ? '#fde047' : '#f97316'),
+        size: i % 3 === 0 ? 7 : 4,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9
+      });
+    }
+  }
+
+  function buildTrackEntities() {
+    speedCams = [
+      { km: 8.5, limit: 50, passed: false },
+      { km: 18.0, limit: 40, passed: false },
+      { km: 28.5, limit: 50, passed: false },
+      { km: 41.0, limit: 40, passed: false },
+      { km: 51.5, limit: 50, passed: false }
+    ];
+    photoSpots = [
+      { km: 14.2, snapped: false },
+      { km: 23.8, snapped: false },
+      { km: 32.8, snapped: false },
+      { km: 44.5, snapped: false },
+      { km: 49.0, snapped: false }
+    ];
+
+    // Zone-specific roadside props & landmarks
+    sceneryProps = [
+      { km: 24.5, x: 0, kind: 'arch', label: '坪林茶鄉 • 財茂彎', color: '#0f766e' },
+      { km: 37.2, x: 0, kind: 'arch', label: '新北／宜蘭縣界 • 石牌', color: '#1d4ed8' },
+      { km: 57.8, x: 0, kind: 'arch', label: '宜蘭頭城終點 🏁', color: '#dc2626' }
+    ];
+    for (let km = 0.8; km < TOTAL_DIST_KM - 0.8; km += 0.72) {
+      const zi = getZoneIndex(km);
+      const side = (Math.floor(km * 10) % 2 === 0) ? -1.24 : 1.24;
+      if (Math.abs(getRoadCurve(km)) > 1.05 && Math.floor(km * 5) % 2 === 0) {
+        sceneryProps.push({ km, x: getRoadCurve(km) > 0 ? -1.2 : 1.2, kind: 'chevron' });
+      }
+      if (zi === 0) {
+        sceneryProps.push({ km, x: side, kind: Math.floor(km * 3) % 3 === 0 ? 'pole' : 'bamboo' });
+        if (Math.floor(km * 2) % 4 === 0) sceneryProps.push({ km: km + 0.25, x: 1.28, kind: 'milepost', label: `台9 ${Math.round(12 + km)}K` });
+      } else if (zi === 1) {
+        sceneryProps.push({ km, x: side, kind: side < 0 ? 'tea' : 'fence' });
+      } else if (zi === 2) {
+        sceneryProps.push({ km, x: -1.25, kind: 'cedar' });
+        sceneryProps.push({ km: km + 0.15, x: 1.25, kind: Math.floor(km * 2) % 4 === 0 ? 'mirror' : 'cedar' });
+      } else if (zi === 3) {
+        sceneryProps.push({ km, x: side, kind: Math.floor(km * 3) % 2 === 0 ? 'silvergrass' : 'pine' });
+      } else {
+        sceneryProps.push({ km, x: -1.22, kind: 'cliff' });
+        sceneryProps.push({ km: km + 0.12, x: 1.22, kind: 'mirror' });
+      }
+    }
+
+    // Realistically proportioned vehicles relative to ONE LANE WIDTH (cars 58%-68%, motos 24%-30%)
+    traffic = [];
+    const carTypes = [
+      { kind: 'sedan',  isMoto: false, color: '#f8fafc', laneFrac: 0.58, aspect: 0.74 },
+      { kind: 'sedan',  isMoto: false, color: '#3b82f6', laneFrac: 0.58, aspect: 0.74 },
+      { kind: 'sedan',  isMoto: false, color: '#ef4444', laneFrac: 0.58, aspect: 0.74 },
+      { kind: 'suv',    isMoto: false, color: '#cbd5e1', laneFrac: 0.62, aspect: 0.84 },
+      { kind: 'truck',  isMoto: false, color: '#2563eb', laneFrac: 0.64, aspect: 0.96 },
+      { kind: 'gravel', isMoto: false, color: '#f59e0b', laneFrac: 0.68, aspect: 1.08 }
+    ];
+    const motoTypes = [
+      { kind: 'heavy_moto',   isMoto: true, color: '#dc2626', helmet: '#0f172a', laneFrac: 0.27, aspect: 1.50 },
+      { kind: 'scooter_moto', isMoto: true, color: '#f8fafc', helmet: '#38bdf8', laneFrac: 0.25, aspect: 1.52 },
+      { kind: 'scooter_moto', isMoto: true, color: '#99f6e4', helmet: '#f472b6', laneFrac: 0.25, aspect: 1.52 },
+      { kind: 'naked_moto',   isMoto: true, color: '#facc15', helmet: '#334155', laneFrac: 0.28, aspect: 1.50 }
+    ];
+    for (let km = 1.6; km < TOTAL_DIST_KM - 1.4; km += 1.32) {
+      const oncoming = Math.random() < 0.78;
+      const pool = (oncoming && Math.random() < 0.45) ? motoTypes : carTypes;
+      const vt = pool[Math.floor(Math.random() * pool.length)];
+      traffic.push({
+        km,
+        x: oncoming ? (-0.50 + (Math.random() - 0.5) * 0.14) : 0.48,
+        speed: oncoming ? -(vt.isMoto ? 52 + Math.random() * 24 : 40 + Math.random() * 22) : (38 + Math.random() * 18),
+        oncoming,
+        nearMissed: false,
+        hazardTimer: 0,
+        ...vt
+      });
+    }
+
+    // All 9 Other Club Riders racing live with real crash & avoidance state
+    aiRiders = RIDERS.filter(r => r.id !== selectedId).map((r, idx) => {
+      const form = 0.90 + Math.random() * 0.22;
+      return {
+        profile: r,
+        km: 0.04 + idx * 0.028,
+        x: 0.34 + ((idx % 3) - 1) * 0.20,
+        speed: 65,
+        lean: 0,
+        targetBase: (85 + (r.stats.top - 70) * 0.55) * form,
+        driftPhase: Math.random() * 10,
+        wheelPhase: Math.random() * 10,
+        ticketTimer: 0,
+        crashTimer: 0,
+        graceTimer: 1.5,
+        crashSide: 1,
+        tickets: 0,
+        crashes: 0,
+        notes: [],
+        finishTime: null
+      };
+    });
+    smokePuffs = [];
+    roadParticles = [];
+  }
+
+  function pushToast(text, color = '#a3e635') {
+    const stack = document.getElementById('toast-stack');
+    const div = document.createElement('div');
+    div.className = 'toast-pill';
+    div.style.borderColor = color;
+    div.textContent = text;
+    stack.appendChild(div);
+    if (stack.children.length > 3) stack.removeChild(stack.firstChild);
+    setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 2600);
+  }
+  function triggerFlash() {
+    const f = document.getElementById('flash-fx');
+    f.style.opacity = '0.9';
+    setTimeout(() => { f.style.opacity = '0'; }, 120);
+  }
+
+  function startGame() {
+    unlockAudio();
+    clearAllInputs();
+    buildTrackEntities();
+    player = { km: 0, x: 0.48, speed: 0, lean: 0, wheelPhase: 0, crashTimer: 0, graceTimer: 1.5, ticketTimer: 0, shakeTimer: 0, maxSpeed: 0, tickets: 0, photos: 0, crashes: 0 };
+    raceTime = 0;
+    lastZoneIdx = 0;
+    document.getElementById('toast-stack').innerHTML = '';
+    document.getElementById('ticket-overlay').classList.remove('show');
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('pause-overlay').classList.add('hidden');
+    document.getElementById('result-overlay').classList.add('hidden');
+    state = 'running';
+    resizeAll();
+    pushToast(`🏁 ${getRider().name} 出發！📍 ${ZONES[0].name}`, '#38bdf8');
+  }
+
+  function togglePause() {
+    if (state === 'running') {
+      state = 'paused';
+      clearAllInputs();
+      updateEngineSound(0, false, false);
+      document.getElementById('pause-overlay').classList.remove('hidden');
+    } else if (state === 'paused') {
+      state = 'running';
+      document.getElementById('pause-overlay').classList.add('hidden');
+    }
+  }
+
+  function finishRace() {
+    state = 'finished';
+    clearAllInputs();
+    updateEngineSound(0, false, false);
+    SFX.finish();
+
+    const modeScale = MODES[currentMode].scale;
+    aiRiders.forEach(ai => {
+      if (ai.finishTime === null) {
+        const remKm = Math.max(0, TOTAL_DIST_KM - ai.km);
+        const avgKmh = Math.max(58, ai.targetBase * 0.92);
+        ai.finishTime = raceTime + (remKm / (avgKmh / 3600)) / (modeScale * 3.8);
+      }
+    });
+
+    const r = getRider();
+    const rows = [
+      { isMe: true, name: r.name, bike: r.bike, time: raceTime, tickets: player.tickets, note: player.crashes > 0 ? `摔車${player.crashes}次` : '零摔車完騎' },
+      ...aiRiders.map(ai => ({
+        isMe: false, name: ai.profile.name, bike: ai.profile.bike, time: ai.finishTime, tickets: ai.tickets,
+        note: ai.notes.length ? ai.notes.slice(0, 2).join('、') : (ai.crashes > 0 ? `摔車${ai.crashes}次` : '順暢完騎')
+      }))
+    ].sort((a, b) => a.time - b.time);
+
+    const myRank = rows.findIndex(x => x.isMe) + 1;
+    const avgSpd = Math.round(TOTAL_DIST_KM / Math.max(0.01, (raceTime * modeScale * 3.8) / 3600));
+
+    document.getElementById('res-rider-title').textContent = `${r.name} • ${r.bike}`;
+    document.getElementById('res-sub').textContent = `完成台9線 58K 北宜公路挑戰！（${MODES[currentMode].label}）`;
+    document.getElementById('res-time').textContent = formatMMSS(raceTime);
+    document.getElementById('res-spd').textContent = `${avgSpd} / ${Math.round(player.maxSpeed)} km/h`;
+    document.getElementById('res-cam').textContent = `${player.tickets}張 / ${player.photos}張 / ${player.crashes}次`;
+    document.getElementById('res-rank').textContent = `第 ${myRank} 名 / 10人`;
+
+    const medals = ['🥇','🥈','🥉','4','5','6','7','8','9','10'];
+    document.getElementById('club-tbody').innerHTML = rows.map((row, i) => `
+      <tr class="${row.isMe ? 'me' : ''}">
+        <td>${medals[i]}</td>
+        <td>${row.name}${row.isMe ? ' (你)' : ''}</td>
+        <td>${row.bike}</td>
+        <td style="font-family:monospace">${formatMMSS(row.time)}</td>
+        <td>${row.tickets}張</td>
+        <td style="font-size:10.5px;color:#cbd5e1">${row.note}</td>
+      </tr>
+    `).join('');
+
+    shareText = [
+      `🏍️ 北宜公路：台9線衝刺 (${MODES[currentMode].label})`,
+      `我選【${r.name} / ${r.bike}】跑出 ${formatMMSS(raceTime)} 獲得第 ${myRank} 名 / 10人！`,
+      `最高時速 ${Math.round(player.maxSpeed)} km/h｜罰單 ${player.tickets} 張｜追焦照 ${player.photos} 張｜摔車 ${player.crashes} 次`,
+      ...rows.map((row, i) => `${medals[i]} ${row.name} (${row.bike}) ${formatMMSS(row.time)} [${row.note}]`),
+      `\n（構想與規劃：陳建志｜程式設計：Gemini）`
+    ].join('\n');
+
+    document.getElementById('copy-toast').textContent = '';
+    document.getElementById('result-overlay').classList.remove('hidden');
+    requestAnimationFrame(() => drawRiderPreviewCard(document.getElementById('res-portrait'), r, 0));
+  }
+
+  /* =========================================================
+     6. MAIN PHYSICS & UPDATE LOOP
+     ========================================================= */
+  function update(dt) {
+    uiPhase += dt * 4;
+    if (state === 'title') {
+      RIDERS.forEach(r => drawRiderPreviewCard(previewCanvases[r.id], r, uiPhase));
+      return;
+    }
+    if (state !== 'running') return;
+
+    const r = getRider();
+    const distRate = MODES[currentMode].scale * 3.8;
+    raceTime += dt;
+    if (screechCooldown > 0) screechCooldown -= dt;
+    if (player.graceTimer > 0) player.graceTimer = Math.max(0, player.graceTimer - dt);
+    if (player.shakeTimer > 0) player.shakeTimer = Math.max(0, player.shakeTimer - dt);
+
+    let drifting = false;
+
+    if (player.ticketTimer > 0) {
+      player.ticketTimer = Math.max(0, player.ticketTimer - dt);
+      player.speed = Math.max(0, player.speed - 165 * dt);
+      player.x += (0.88 - player.x) * Math.min(1, dt * 5);
+      document.getElementById('ticket-sec').textContent = `${player.ticketTimer.toFixed(1)}s`;
+      if (player.ticketTimer <= 0) {
+        document.getElementById('ticket-overlay').classList.remove('show');
+        pushToast('✅ 反省完畢，重新出發！', '#a3e635');
+      }
+      updateEngineSound(0, false, false);
+    } else if (player.crashTimer > 0) {
+      player.crashTimer = Math.max(0, player.crashTimer - dt);
+      player.speed = Math.max(0, player.speed - 120 * dt);
+      player.x += (0.48 - player.x) * Math.min(1, dt * 3);
+      updateEngineSound(0, false, false);
+    } else {
+      const topSpeed = 102 + (r.stats.top - 60) * 0.95;
+      const accelRate = 34 + (r.stats.accel - 60) * 0.72;
+      const cornerGrip = 0.75 + (r.stats.corner - 60) * 0.012;
+      const gas = isHeld('gas');
+      const brake = isHeld('brake');
+      const left = isHeld('left');
+      const right = isHeld('right');
+
+      if (brake) {
+        player.speed = Math.max(0, player.speed - 118 * dt);
+        if (player.speed > 70 && screechCooldown <= 0) { SFX.screech(); screechCooldown = 0.35; }
+      } else if (gas) {
+        player.speed = Math.min(topSpeed, player.speed + accelRate * dt);
+        if (Math.random() < 0.35) {
+          smokePuffs.push({ x: viewW * 0.5 + 16, y: viewH * 0.90, r: 4, a: 0.45 });
+        }
+      } else {
+        player.speed = Math.max(0, player.speed - 28 * dt);
+      }
+
+      if (Math.abs(player.x) > 1.02) player.speed = Math.max(18, player.speed - 55 * dt);
+
+      const steerInput = (right ? 1 : 0) - (left ? 1 : 0);
+      const speedFactor = Math.min(1, player.speed / 45);
+      const curve = getRoadCurve(player.km);
+      const steerPower = (1.55 + (r.stats.corner - 60) * 0.014) * speedFactor;
+      const centrifugal = (curve * Math.pow(player.speed / 95, 2) * 0.88) / cornerGrip;
+
+      if (Math.abs(centrifugal) > 0.72 && player.speed > 76) {
+        drifting = true;
+        if (screechCooldown <= 0) { SFX.screech(); screechCooldown = 0.45; }
+      }
+
+      player.x += (steerInput * steerPower - centrifugal) * dt;
+      player.lean += (steerInput * 0.55 - player.lean) * Math.min(1, dt * 10);
+      player.wheelPhase += dt * (player.speed * 0.35);
+
+      if (Math.abs(player.x) > 1.38) {
+        player.x = Math.sign(player.x) * 1.32;
+        if (player.speed > 62) {
+          player.crashTimer = 1.8;
+          player.graceTimer = 2.8;
+          player.shakeTimer = 0.3;
+          player.crashes++;
+          player.speed = 16;
+          spawnRoadBurst(player.km + 0.015, player.x, 12);
+          SFX.crash();
+          pushToast('💥 過彎太快撞護欄摔車！減速再戰！', '#fb7185');
+        }
+      }
+
+      if (player.speed > player.maxSpeed) player.maxSpeed = player.speed;
+      player.km += (player.speed / 3600) * dt * distRate;
+      updateEngineSound(player.speed, gas, true, r.bikeType);
+    }
+
+    document.getElementById('drift-warn').style.display = drifting ? 'block' : 'none';
+
+    for (let i = smokePuffs.length - 1; i >= 0; i--) {
+      const sp = smokePuffs[i];
+      sp.y += 28 * dt; sp.r += 16 * dt; sp.a -= 0.9 * dt;
+      if (sp.a <= 0) smokePuffs.splice(i, 1);
+    }
+    for (let i = roadParticles.length - 1; i >= 0; i--) {
+      const rp = roadParticles[i];
+      rp.life -= dt;
+      rp.x += rp.vx * dt;
+      rp.yOff = Math.max(0, rp.yOff + rp.vy * dt);
+      rp.vy -= 180 * dt;
+      if (rp.life <= 0) roadParticles.splice(i, 1);
+    }
+
+    // Zone transition notification
+    const curZoneIdx = getZoneIndex(player.km);
+    if (curZoneIdx !== lastZoneIdx) {
+      lastZoneIdx = curZoneIdx;
+      pushToast(`📍 進入新路段：${ZONES[curZoneIdx].name}`, '#38bdf8');
+    }
+    // Traffic movement & player collision
+    for (const v of traffic) {
+      if (v.hazardTimer > 0) v.hazardTimer = Math.max(0, v.hazardTimer - dt);
+      const effSpeed = v.hazardTimer > 0 ? v.speed * 0.45 : v.speed;
+      v.km += (effSpeed / 3600) * dt * distRate;
+      if (player.crashTimer <= 0 && player.ticketTimer <= 0 && player.graceTimer <= 0) {
+        const dKm = Math.abs(v.km - player.km);
+        const dX = Math.abs(v.x - player.x);
+        const hitW = v.laneFrac * 0.42 + 0.11;
+        if (dKm < 0.042 && dX < hitW) {
+          player.crashTimer = 1.8;
+          player.graceTimer = 3.0;
+          player.shakeTimer = 0.32;
+          player.crashes++;
+          player.speed = 15;
+          if (!v.oncoming) v.hazardTimer = 2.5;
+          spawnRoadBurst(v.km, player.x, 14);
+          SFX.crash();
+          pushToast(v.oncoming ? (v.isMoto ? '💥 擦撞對向機車！注意雙黃線！' : '💥 擦撞對向汽車！小心雙黃線！') : '💥 追撞前車！注意超車間距！', '#fb7185');
+        } else if (v.oncoming && !v.nearMissed && dKm < 0.05 && dX < hitW + 0.22 && player.speed > 65) {
+          v.nearMissed = true;
+          SFX.horn();
+          pushToast(v.isMoto ? '🏍️ 驚險會車！對向車友刷過！' : '🚗 驚險會車！貼近雙黃線！', '#fde047');
+        }
+      }
+    }
+
+    // 9 AI Club Riders: Smart Avoidance + REAL AI-to-Traffic Crash + Mutual Player-AI Crash
+    for (const ai of aiRiders) {
+      if (ai.finishTime !== null) continue;
+      if (ai.graceTimer > 0) ai.graceTimer = Math.max(0, ai.graceTimer - dt);
+
+      if (ai.ticketTimer > 0) {
+        ai.ticketTimer = Math.max(0, ai.ticketTimer - dt);
+        ai.speed = Math.max(0, ai.speed - 140 * dt);
+        ai.x += (0.86 - ai.x) * Math.min(1, dt * 4);
+        continue;
+      }
+
+      if (ai.crashTimer > 0) {
+        ai.crashTimer = Math.max(0, ai.crashTimer - dt);
+        ai.speed = Math.max(8, ai.speed - 90 * dt);
+        ai.km += (ai.speed / 3600) * dt * distRate;
+        ai.lean = ai.crashSide * 0.85;
+        continue;
+      }
+
+      // 1) Lookahead Traffic Avoidance (65m ahead)
+      let desiredX = 0.48 + Math.sin(ai.driftPhase * 0.7) * 0.18;
+      let speedCap = 999;
+      for (const v of traffic) {
+        const dKm = v.km - ai.km;
+        if (dKm > -0.005 && dKm < 0.065) {
+          const latGap = Math.abs(v.x - ai.x);
+          if (latGap < 0.36) {
+            if (!v.oncoming) {
+              desiredX = v.x > 0.45 ? 0.14 : 0.78;
+              if (dKm < 0.025) speedCap = Math.min(speedCap, Math.max(42, v.speed + 8));
+            } else {
+              desiredX = 0.65;
+            }
+          }
+        }
+      }
+      const prevX = ai.x;
+      ai.x += (desiredX - ai.x) * Math.min(1, dt * 3.2);
+      ai.lean += ((ai.x - prevX) * 14 - ai.lean) * Math.min(1, dt * 8);
+
+      ai.driftPhase += dt * 0.8;
+      const target = Math.min(speedCap, ai.targetBase + Math.sin(ai.driftPhase) * 14);
+      ai.speed += (target - ai.speed) * Math.min(1, dt * 2.4);
+      ai.wheelPhase += dt * (ai.speed * 0.35);
+      ai.km += (ai.speed / 3600) * dt * distRate;
+
+      // 2) REAL AI-to-Traffic Collision (NO GHOSTING!)
+      if (ai.graceTimer <= 0) {
+        for (const v of traffic) {
+          const dKm = Math.abs(v.km - ai.km);
+          const hitW = v.laneFrac * 0.42 + 0.11;
+          if (dKm < 0.0055 && Math.abs(v.x - ai.x) < hitW) {
+            ai.crashTimer = 2.8;
+            ai.graceTimer = 3.5;
+            ai.speed = 8;
+            ai.crashes++;
+            ai.crashSide = ai.x >= v.x ? 1 : -1;
+            ai.x = Math.max(-0.9, Math.min(0.95, v.x + ai.crashSide * (hitW + 0.14)));
+            ai.notes.push(v.oncoming ? '擦撞對向車' : '追撞前車');
+            if (!v.oncoming) v.hazardTimer = 2.5;
+
+            if (Math.abs(ai.km - player.km) < 0.16) {
+              spawnRoadBurst(ai.km, ai.x, 14);
+              SFX.crash();
+              SFX.horn();
+              pushToast(v.oncoming ? `💥 ${ai.profile.name} 閃避不及擦撞對向車！` : `💥 ${ai.profile.name} 追撞前車摔車了！`, '#fb923c');
+            }
+            break;
+          }
+        }
+      }
+
+      // 3) MUTUAL Player vs AI Club Rider Collision!
+      if (ai.crashTimer <= 0 && ai.graceTimer <= 0 && player.crashTimer <= 0 && player.ticketTimer <= 0 && player.graceTimer <= 0) {
+        if (Math.abs(ai.km - player.km) < 0.0048 && Math.abs(ai.x - player.x) < 0.22) {
+          player.crashTimer = 2.0;
+          player.graceTimer = 3.2;
+          player.shakeTimer = 0.35;
+          player.speed = 15;
+          player.crashes++;
+
+          ai.crashTimer = 2.6;
+          ai.graceTimer = 3.5;
+          ai.speed = 10;
+          ai.crashes++;
+          ai.crashSide = ai.x >= player.x ? 1 : -1;
+          ai.x = Math.max(-0.85, Math.min(0.92, ai.x + ai.crashSide * 0.18));
+          ai.notes.push('與你擦撞摔車');
+
+          spawnRoadBurst(ai.km, (ai.x + player.x) * 0.5, 16);
+          SFX.crash();
+          pushToast(`💥 與 ${ai.profile.name} 擦撞雙雙摔車！`, '#f43f5e');
+        }
+      }
+
+      for (const cam of speedCams) {
+        if (Math.abs(ai.km - cam.km) < 0.04 && Math.random() < 0.02) {
+          ai.ticketTimer = 5.0; ai.tickets++;
+          ai.notes.push('超速被拍');
+          if (Math.abs(ai.km - player.km) < 0.25) pushToast(`📸 ${ai.profile.name} 超速被拍停路邊 5 秒！`, '#fde047');
+        }
+      }
+      if (ai.km >= TOTAL_DIST_KM) { ai.km = TOTAL_DIST_KM; ai.finishTime = raceTime; }
+    }
+
+    // Player Speed Camera Warning & 5-Second Pull-over Penalty
+    let warnText = '';
+    let camLimit = 50;
+    for (const cam of speedCams) {
+      const d = cam.km - player.km;
+      if (!cam.passed && d > 0 && d < 0.75) {
+        warnText = `📷 前方測速照相 限速 ${cam.limit} km/h (${Math.round(d * 1000)}m)`;
+        camLimit = cam.limit;
+      }
+      if (!cam.passed && player.km >= cam.km) {
+        cam.passed = true;
+        if (player.speed > cam.limit + 4) {
+          player.ticketTimer = 5.0;
+          player.tickets++;
+          triggerFlash();
+          SFX.ticket();
+          document.getElementById('ticket-msg').textContent = `時速 ${Math.round(player.speed)} km/h 超過限速 ${cam.limit} km/h，強制停路邊休息 5 秒！`;
+          document.getElementById('ticket-sec').textContent = '5.0s';
+          document.getElementById('ticket-overlay').classList.add('show');
+        } else {
+          pushToast(`✅ 乖乖減速通過限速 ${cam.limit} 測速照相！`, '#a3e635');
+        }
+      }
+    }
+    const camWarnEl = document.getElementById('cam-warn');
+    if (warnText) {
+      camWarnEl.textContent = warnText;
+      camWarnEl.style.display = 'block';
+    } else {
+      camWarnEl.style.display = 'none';
+    }
+
+    // Beiyi Roadside Chase Photographers
+    for (const ph of photoSpots) {
+      if (!ph.snapped && Math.abs(player.km - ph.km) < 0.08) {
+        ph.snapped = true;
+        player.photos++;
+        triggerFlash();
+        SFX.shutter();
+        pushToast('📸 財茂彎追焦手拍到你的帥氣壓車照！', '#38bdf8');
+      }
+    }
+
+    const spdEl = document.getElementById('hud-speed');
+    spdEl.textContent = Math.round(player.speed);
+    spdEl.classList.toggle('over', !!warnText && player.speed > camLimit + 3);
+    document.getElementById('hud-rpm-fill').style.width = `${Math.min(100, (player.speed / 135) * 100)}%`;
+    document.getElementById('hud-dist').textContent = `${Math.max(0, TOTAL_DIST_KM - player.km).toFixed(1)}K`;
+    document.getElementById('hud-time').textContent = formatMMSS(raceTime);
+    document.getElementById('hud-section').textContent = ZONES[curZoneIdx].short;
+    const ahead = aiRiders.filter(a => a.km > player.km).length;
+    document.getElementById('hud-rank').textContent = `${ahead + 1}/10`;
+
+    if (player.km >= TOTAL_DIST_KM) finishRace();
+  }
+
+  /* =========================================================
+     7. PSEUDO-3D ROAD, PROPORTIONAL VEHICLES & SHARED HIGH-CRAFT REAR BIKES
+     ========================================================= */
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const radarCanvas = document.getElementById('radar-canvas');
+  const radarCtx = radarCanvas.getContext('2d');
+  let viewW = 800, viewH = 420;
+
+  function resizeAll() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      viewW = rect.width; viewH = rect.height;
+      canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const rRect = radarCanvas.parentElement.getBoundingClientRect();
+    if (rRect.width > 0 && rRect.height > 0) {
+      radarCanvas.width = Math.round(rRect.width * dpr); radarCanvas.height = Math.round(rRect.height * dpr);
+      radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    if (state === 'title') {
+      RIDERS.forEach(r => drawRiderPreviewCard(previewCanvases[r.id], r, uiPhase));
+    }
+  }
+  window.addEventListener('resize', resizeAll);
+
+  function render() {
+    if (viewW < 10) return;
+    const km = player.km;
+    const hill = getRoadHill(km);
+    const horizonY = viewH * (0.43 + hill * 0.05);
+    const curve = getRoadCurve(km);
+    const pal = getZonePalette(km);
+
+    ctx.save();
+    if (player.shakeTimer > 0) {
+      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
+    }
+
+    // 1. Blended Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, pal.skyTop); sky.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, viewW, horizonY + 2);
+
+    // Sun / Golden hour orb
+    if (pal.idx >= 3) {
+      ctx.fillStyle = pal.idx === 4 ? 'rgba(253,186,116,0.92)' : 'rgba(254,240,138,0.85)';
+      ctx.beginPath();
+      ctx.arc(viewW * 0.78 - curve * 25, horizonY * 0.42, pal.idx === 4 ? 30 : 22, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Zone-Specific Scenic Horizon Backdrop
+    if (pal.idx === 1) {
+      // 石碇千島湖：翠綠茶園梯田 + 翡翠水庫湖面與小島
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(0, horizonY - 20, viewW, 22);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY - 6);
+      for (let x = 0; x <= viewW + 40; x += 40) {
+        ctx.lineTo(x, horizonY - 26 - Math.sin(x * 0.012 + km * 0.2) * 16);
+      }
+      ctx.lineTo(viewW, horizonY - 6); ctx.closePath(); ctx.fill();
+      // Tea terrace contour lines
+      ctx.strokeStyle = 'rgba(134,239,172,0.5)'; ctx.lineWidth = 2;
+      for (let ly = 10; ly <= 22; ly += 6) {
+        ctx.beginPath();
+        for (let x = 0; x <= viewW; x += 30) {
+          const y = horizonY - ly - Math.sin(x * 0.015 + km * 0.2) * 8;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    } else if (pal.idx === 3) {
+      // 石牌縣界：層疊山脈 + 漂浮山嵐雲海
+      ctx.fillStyle = pal.hill;
+      ctx.beginPath(); ctx.moveTo(0, horizonY);
+      for (let x = 0; x <= viewW + 40; x += 40) {
+        ctx.lineTo(x, horizonY - 30 - Math.sin(x * 0.009 + km * 0.25) * 20);
+      }
+      ctx.lineTo(viewW, horizonY); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      for (let c = 0; c < 5; c++) {
+        const cx = ((c * 210 + uiPhase * 12) % (viewW + 160)) - 80;
+        ctx.beginPath(); ctx.ellipse(cx, horizonY - 12 - (c % 2) * 8, 90, 14, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (pal.idx === 4) {
+      // 九彎十八拐：太平洋海景 + 蘭陽平原 + 龜山島
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, horizonY - 24, viewW, 26);
+      // Sparkling ocean glints
+      ctx.fillStyle = 'rgba(254,240,138,0.55)';
+      for (let g = 0; g < 12; g++) {
+        ctx.fillRect((g * 73 + uiPhase * 8) % viewW, horizonY - 16 + (g % 3) * 5, 18, 2);
+      }
+      // Guishan Island silhouette
+      const gx = viewW * 0.74 - curve * 42;
+      ctx.fillStyle = '#14532d';
+      ctx.beginPath();
+      ctx.moveTo(gx - 58, horizonY - 12);
+      ctx.quadraticCurveTo(gx - 18, horizonY - 48, gx + 10, horizonY - 24);
+      ctx.quadraticCurveTo(gx + 34, horizonY - 32, gx + 58, horizonY - 12);
+      ctx.closePath(); ctx.fill();
+    } else {
+      // 新店溪谷 / 坪林杉木山巒
+      ctx.fillStyle = pal.hill;
+      ctx.beginPath(); ctx.moveTo(0, horizonY);
+      for (let x = 0; x <= viewW + 40; x += 40) {
+        ctx.lineTo(x, horizonY - 26 - Math.sin(x * 0.01 + km * 0.3) * 18);
+      }
+      ctx.lineTo(viewW, horizonY); ctx.closePath(); ctx.fill();
+    }
+
+    ctx.fillStyle = pal.grassA;
+    ctx.fillRect(0, horizonY, viewW, viewH - horizonY);
+
+    const strips = 90;
+    const segStep = 0.012;
+    const baseRoadW = viewW * 0.84;
+
+    for (let i = strips; i >= 1; i--) {
+      const z1 = i / strips, z2 = (i - 1) / strips;
+      const y1 = horizonY + Math.pow(z1, 1.75) * (viewH - horizonY);
+      const y2 = horizonY + Math.pow(z2, 1.75) * (viewH - horizonY);
+      const scale1 = Math.pow(z1, 1.35), scale2 = Math.pow(z2, 1.35);
+      const dKm1 = (1 - z1) * 1.1;
+      const cx1 = viewW * 0.5 - player.x * baseRoadW * 0.45 * scale1 + curve * Math.pow(1 - z1, 2) * viewW * 0.42;
+      const cx2 = viewW * 0.5 - player.x * baseRoadW * 0.45 * scale2 + curve * Math.pow(1 - z2, 2) * viewW * 0.42;
+      const rw1 = baseRoadW * (0.04 + scale1 * 0.96);
+      const rw2 = baseRoadW * (0.04 + scale2 * 0.96);
+
+      const band = Math.floor((km + dKm1) / (segStep * 2)) % 2 === 0;
+      ctx.fillStyle = band ? pal.grassA : pal.grassB;
+      ctx.fillRect(0, y2, viewW, Math.max(1, y1 - y2 + 1));
+
+      ctx.fillStyle = band ? '#ef4444' : '#f8fafc';
+      ctx.beginPath();
+      ctx.moveTo(cx1 - rw1 * 0.55, y1); ctx.lineTo(cx1 + rw1 * 0.55, y1);
+      ctx.lineTo(cx2 + rw2 * 0.55, y2); ctx.lineTo(cx2 - rw2 * 0.55, y2);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = band ? '#334155' : '#3f4c5e';
+      ctx.beginPath();
+      ctx.moveTo(cx1 - rw1 * 0.5, y1); ctx.lineTo(cx1 + rw1 * 0.5, y1);
+      ctx.lineTo(cx2 + rw2 * 0.5, y2); ctx.lineTo(cx2 - rw2 * 0.5, y2);
+      ctx.closePath(); ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      const lw1 = Math.max(1.2, rw1 * 0.014), lw2 = Math.max(1, rw2 * 0.014);
+      for (const off of [-0.018, 0.018]) {
+        ctx.beginPath();
+        ctx.moveTo(cx1 + rw1 * off - lw1, y1); ctx.lineTo(cx1 + rw1 * off + lw1, y1);
+        ctx.lineTo(cx2 + rw2 * off + lw2, y2); ctx.lineTo(cx2 + rw2 * off - lw2, y2);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+
+    function projectWorld(wKm, laneX) {
+      const dKm = wKm - km;
+      if (dKm <= 0.012 || dKm > 1.05) return null;
+      const z = 1 - dKm / 1.05;
+      const y = horizonY + Math.pow(z, 1.75) * (viewH - horizonY);
+      const scale = Math.min(0.95, Math.pow(z, 1.35));
+      const cx = viewW * 0.5 - player.x * baseRoadW * 0.45 * scale + curve * Math.pow(1 - z, 2) * viewW * 0.42;
+      const rw = baseRoadW * (0.04 + scale * 0.96);
+      const laneW = rw * 0.5;
+      return { x: cx + laneX * laneW * 0.92, y, scale, rw, laneW, dKm };
+    }
+
+    const drawList = [];
+    for (const sp of sceneryProps) {
+      const p = projectWorld(sp.km, sp.x);
+      if (p) drawList.push({ dKm: p.dKm, draw: () => drawSceneryProp(p, sp) });
+    }
+    for (const cam of speedCams) {
+      const p = projectWorld(cam.km, 1.18);
+      if (p) drawList.push({ dKm: p.dKm, draw: () => drawSpeedCam(p) });
+    }
+    for (const ph of photoSpots) {
+      const p = projectWorld(ph.km, 1.15);
+      if (p) drawList.push({ dKm: p.dKm, draw: () => drawPhotographer(p) });
+    }
+    for (const v of traffic) {
+      const p = projectWorld(v.km, v.x);
+      if (p) drawList.push({ dKm: p.dKm, draw: () => drawVehicle(p, v) });
+    }
+    for (const ai of aiRiders) {
+      const p = projectWorld(ai.km, ai.x);
+      if (p) drawList.push({ dKm: p.dKm, draw: () => drawAIBike(p, ai) });
+    }
+    for (const rp of roadParticles) {
+      const p = projectWorld(rp.km, rp.x);
+      if (p) drawList.push({ dKm: p.dKm, draw: () => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, rp.life / rp.maxLife);
+        ctx.fillStyle = rp.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y - rp.yOff * p.scale, Math.max(2, rp.size * p.scale * 1.4), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }});
+    }
+    drawList.sort((a, b) => b.dKm - a.dKm);
+    drawList.forEach(item => item.draw());
+
+    for (const sp of smokePuffs) {
+      ctx.fillStyle = `rgba(226,232,240,${sp.a})`;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    drawPlayerBike();
+    ctx.restore();
+    renderRadar();
+  }
+
+  function drawSceneryProp(p, sp) {
+    const s = p.scale * 1.15;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (sp.kind === 'arch') {
+      const w = p.rw * 1.12;
+      const h = Math.max(30, 110 * s);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-w * 0.5, -h, Math.max(4, 9 * s), h);
+      ctx.fillRect(w * 0.5 - Math.max(4, 9 * s), -h, Math.max(4, 9 * s), h);
+      ctx.fillStyle = sp.color;
+      ctx.fillRect(-w * 0.52, -h - Math.max(12, 24 * s), w * 1.04, Math.max(14, 28 * s));
+      if (s > 0.25) {
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(9, Math.round(14 * s))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(sp.label, 0, -h - Math.max(4, 6 * s));
+      }
+    } else if (sp.kind === 'cedar' || sp.kind === 'pine') {
+      ctx.fillStyle = '#5c4033'; ctx.fillRect(-4 * s, -22 * s, 8 * s, 22 * s);
+      ctx.fillStyle = sp.kind === 'cedar' ? '#064e3b' : '#166534';
+      for (let t = 0; t < 3; t++) {
+        ctx.beginPath();
+        ctx.moveTo(0, (-96 + t * 22) * s);
+        ctx.lineTo((-24 - t * 4) * s, (-52 + t * 18) * s);
+        ctx.lineTo((24 + t * 4) * s, (-52 + t * 18) * s);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (sp.kind === 'bamboo') {
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = Math.max(1.5, 3.5 * s);
+      for (const ox of [-8, 0, 8]) {
+        ctx.beginPath(); ctx.moveTo(ox * s, 0); ctx.lineTo((ox + 4) * s, -78 * s); ctx.stroke();
+      }
+    } else if (sp.kind === 'tea') {
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath(); ctx.ellipse(0, -14 * s, 32 * s, 16 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath(); ctx.ellipse(0, -8 * s, 36 * s, 12 * s, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (sp.kind === 'silvergrass') {
+      ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = Math.max(1.2, 2.4 * s);
+      for (const ox of [-10, -3, 4, 11]) {
+        ctx.beginPath(); ctx.moveTo(ox * s, 0); ctx.quadraticCurveTo((ox + 6) * s, -28 * s, (ox + 12) * s, -42 * s); ctx.stroke();
+      }
+    } else if (sp.kind === 'mirror') {
+      ctx.fillStyle = '#94a3b8'; ctx.fillRect(-2 * s, -54 * s, 4 * s, 54 * s);
+      ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(0, -56 * s, 11 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.arc(0, -56 * s, 7.5 * s, 0, Math.PI * 2); ctx.fill();
+    } else if (sp.kind === 'chevron') {
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-12 * s, -34 * s, 24 * s, 18 * s);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1.5, 3 * s);
+      ctx.beginPath(); ctx.moveTo(-4 * s, -30 * s); ctx.lineTo(4 * s, -25 * s); ctx.lineTo(-4 * s, -20 * s); ctx.stroke();
+    } else if (sp.kind === 'milepost') {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(-10 * s, -28 * s, 20 * s, 28 * s);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(-10 * s, -28 * s, 20 * s, 8 * s);
+    } else if (sp.kind === 'pole') {
+      ctx.fillStyle = '#64748b'; ctx.fillRect(-3 * s, -92 * s, 6 * s, 92 * s);
+      ctx.fillRect(-14 * s, -84 * s, 28 * s, 4 * s);
+    } else if (sp.kind === 'fence') {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(-20 * s, -16 * s, 40 * s, 4 * s); ctx.fillRect(-18 * s, -22 * s, 4 * s, 22 * s); ctx.fillRect(14 * s, -22 * s, 4 * s, 22 * s);
+    } else if (sp.kind === 'cliff') {
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.moveTo(-26 * s, 0); ctx.lineTo(-14 * s, -68 * s); ctx.lineTo(18 * s, -54 * s); ctx.lineTo(26 * s, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================
+     8. SHARED HIGH-CRAFT REAR BIKE + RIDER RENDERER
+        Used for BOTH Player (large) & all 9 AI Riders (mid-large)!
+     ========================================================= */
+  function drawRearBikeAndRider(c, r, x, y, scale, lean, isBraking, wheelPhase, isPlayer) {
+    const st = r.style;
+    const torsoW = st.build === 'slim' ? 30 : (st.build === 'chubby' ? 42 : (st.build === 'sturdy' ? 38 : 34));
+
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    c.rotate(lean);
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+
+    // Cast ground shadow
+    c.fillStyle = 'rgba(0,0,0,0.38)';
+    c.beginPath(); c.ellipse(0, 4, 30, 8, 0, 0, Math.PI * 2); c.fill();
+
+    // Animated rear tire with spinning tread
+    const tireW = r.bikeType === 'mini' ? 26 : (r.bikeType === 'nmax' ? 22 : (r.bikeType === 'dual' ? 16 : 18));
+    const tireH = r.bikeType === 'dual' ? 42 : 34;
+    c.fillStyle = '#0f172a';
+    rr(c, -tireW / 2, -tireH + 2, tireW, tireH, 7); c.fill();
+    c.strokeStyle = 'rgba(148,163,184,0.35)'; c.lineWidth = 2;
+    const treadOff = (wheelPhase * 6) % 8;
+    for (let ty = -tireH + 6 + treadOff; ty < 0; ty += 8) {
+      c.beginPath(); c.moveTo(-tireW * 0.35, ty); c.lineTo(tireW * 0.35, ty); c.stroke();
+    }
+
+    c.strokeStyle = '#0f172a';
+    c.lineWidth = 2.4;
+
+    if (r.bikeType === 'nmax') {
+      // NMAX 155: Wide black maxi-scooter, dual piggyback shocks, wide twin-segment LED bar, tall smoked windscreen
+      c.strokeStyle = '#fbbf24'; c.lineWidth = 3.2;
+      c.beginPath(); c.moveTo(-19, -22); c.lineTo(-17, -40); c.moveTo(19, -22); c.lineTo(17, -40); c.stroke();
+      c.strokeStyle = '#0f172a'; c.lineWidth = 2.4;
+      c.fillStyle = '#334155'; rr(c, 16, -34, 11, 22, 4); c.fill(); c.stroke();
+      c.fillStyle = '#18181b';
+      c.beginPath(); c.moveTo(-26, -34); c.lineTo(-29, -66); c.lineTo(29, -66); c.lineTo(26, -34); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = isBraking ? '#ff2a5f' : '#dc2626';
+      rr(c, -22, -56, 17, 8, 3); c.fill();
+      rr(c, 5, -56, 17, 8, 3); c.fill();
+      // Tall smoked windscreen visible behind rider shoulders
+      c.fillStyle = 'rgba(15,23,42,0.55)'; c.strokeStyle = '#94a3b8'; c.lineWidth = 1.6;
+      rr(c, -18, -110, 36, 26, 8); c.fill(); c.stroke();
+    } else if (r.bikeType === 'lead') {
+      // Lead 125: White rounded roomy rear body + sleek silver aluminum grab rail + wide smooth taillight
+      c.fillStyle = '#334155'; rr(c, -18, -26, 10, 16, 3); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; rr(c, 10, -28, 9, 18, 3); c.fill(); c.stroke();
+      c.fillStyle = '#f8fafc';
+      rr(c, -23, -60, 46, 30, 11); c.fill(); c.stroke();
+      c.strokeStyle = '#cbd5e1'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(-22, -63); c.lineTo(22, -63); c.stroke();
+      c.strokeStyle = '#0f172a'; c.lineWidth = 2.4;
+      c.fillStyle = isBraking ? '#ff2a5f' : '#dc2626';
+      rr(c, -15, -52, 30, 9, 4); c.fill();
+    } else if (r.bikeType === 'cuxi') {
+      // CUXI 100: Cute compact boxy-rounded white/cream rear
+      c.fillStyle = '#334155'; rr(c, -16, -24, 9, 14, 3); c.fill(); c.stroke();
+      c.fillStyle = r.bikeColor; rr(c, -19, -54, 38, 28, 8); c.fill(); c.stroke();
+      c.strokeStyle = '#e2e8f0'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-17, -56); c.lineTo(17, -56); c.stroke();
+      c.strokeStyle = '#0f172a'; c.lineWidth = 2.4;
+      c.fillStyle = isBraking ? '#ff2a5f' : '#dc2626';
+      rr(c, -9, -46, 18, 8, 3); c.fill();
+    } else if (r.bikeType === 'scooter') {
+      // Vario 150: Sharp angular white rear + V-shaped LED taillight
+      c.fillStyle = '#334155'; rr(c, -18, -26, 10, 16, 3); c.fill(); c.stroke();
+      c.fillStyle = '#1e293b'; rr(c, 10, -28, 9, 18, 3); c.fill(); c.stroke();
+      c.fillStyle = r.bikeColor;
+      c.beginPath(); c.moveTo(-22, -32); c.lineTo(-24, -60); c.lineTo(24, -60); c.lineTo(22, -32); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = r.bikeAccent; c.fillRect(-20, -55, 40, 4.5);
+      c.fillStyle = isBraking ? '#ff2a5f' : '#dc2626';
+      c.beginPath(); c.moveTo(-14, -50); c.lineTo(0, -43); c.lineTo(14, -50); c.lineTo(14, -44); c.lineTo(0, -38); c.lineTo(-14, -44); c.closePath(); c.fill();
+    } else if (r.bikeType === 'dual') {
+      // CRF300L: Tall red dirt fender, high side exhaust, wide motocross handlebars
+      c.fillStyle = '#64748b'; rr(c, 11, -58, 8, 17, 3); c.fill(); c.stroke();
+      c.fillStyle = '#f8fafc';
+      c.beginPath(); c.moveTo(-16, -46); c.lineTo(-14, -68); c.lineTo(14, -68); c.lineTo(16, -46); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#dc2626';
+      c.beginPath(); c.moveTo(-11, -54); c.lineTo(-9, -70); c.lineTo(9, -70); c.lineTo(11, -54); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = isBraking ? '#ff2a5f' : '#991b1b'; c.fillRect(-6, -64, 12, 6);
+      c.strokeStyle = '#0f172a'; c.lineWidth = 3.5;
+      c.beginPath(); c.moveTo(-36, -84); c.lineTo(36, -84); c.stroke();
+    } else if (r.bikeType === 'mini') {
+      // MSX125: Compact tail, fat tire, gold inverted fork tops visible
+      c.fillStyle = '#334155'; rr(c, 13, -32, 8, 16, 3); c.fill(); c.stroke();
+      c.fillStyle = r.bikeColor; rr(c, -16, -60, 32, 26, 8); c.fill(); c.stroke();
+      c.fillStyle = r.bikeAccent; c.fillRect(-13, -56, 26, 4);
+      c.fillStyle = '#eab308';
+      c.beginPath(); c.arc(-17, -70, 3.8, 0, Math.PI * 2); c.arc(17, -70, 3.8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = isBraking ? '#ff2a5f' : '#dc2626';
+      rr(c, -9, -49, 18, 7, 3); c.fill();
+    } else {
+      // MY150: White sculpted body, chrome muffler, classic round taillight
+      c.fillStyle = '#e2e8f0'; rr(c, 11, -34, 7, 20, 3); c.fill(); c.stroke();
+      c.fillStyle = r.bikeColor; rr(c, -15, -62, 30, 26, 7); c.fill(); c.stroke();
+      c.fillStyle = isBraking ? '#ff2a5f' : '#dc2626';
+      c.beginPath(); c.arc(0, -49, 6.8, 0, Math.PI * 2); c.fill();
+    }
+
+    // Brake light glow halo
+    if (isBraking) {
+      c.fillStyle = 'rgba(255,42,95,0.38)';
+      c.beginPath(); c.arc(0, -49, 20, 0, Math.PI * 2); c.fill();
+    }
+
+    // License plate
+    c.fillStyle = '#f8fafc'; c.strokeStyle = '#0f172a'; c.lineWidth = 1.4;
+    c.fillRect(-8, -32, 16, 9); c.strokeRect(-8, -32, 16, 9);
+
+    // Rider Legs & Pants gripping bike
+    c.fillStyle = st.pants; c.strokeStyle = '#0f172a'; c.lineWidth = 2.2;
+    rr(c, -torsoW * 0.56, -60, 10, 24, 4); c.fill(); c.stroke();
+    rr(c, torsoW * 0.56 - 10, -60, 10, 24, 4); c.fill(); c.stroke();
+
+    // Rider Torso (exact outfit + body build!)
+    const bodyY = r.bikeType === 'dual' ? -102 : -94;
+    c.fillStyle = st.shirt;
+    rr(c, -torsoW / 2, bodyY, torsoW, 38, st.build === 'chubby' ? 13 : 10); c.fill(); c.stroke();
+    if (st.stripe) {
+      c.fillStyle = st.stripe;
+      c.fillRect(-torsoW / 2 + 2, bodyY + 10, torsoW - 4, 4);
+      c.fillRect(-torsoW / 2 + 2, bodyY + 20, torsoW - 4, 4);
+    }
+    if (st.strap) {
+      c.strokeStyle = '#1e293b'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(-torsoW / 2 + 4, bodyY + 3); c.lineTo(torsoW / 2 - 4, bodyY + 34); c.stroke();
+      c.strokeStyle = '#0f172a'; c.lineWidth = 2.2;
+    }
+
+    // Arms reaching handlebars
+    c.fillStyle = st.sleeves || st.skin;
+    rr(c, -torsoW / 2 - 8, bodyY + 6, 9, 24, 4); c.fill(); c.stroke();
+    rr(c, torsoW / 2 - 1, bodyY + 6, 9, 24, 4); c.fill(); c.stroke();
+
+    // Helmet (open/half-shell style showing hair/buzzcut at nape for identity!)
+    const headY = bodyY - 15;
+    c.fillStyle = st.hair;
+    c.beginPath(); c.arc(0, headY + 4, 15, 0, Math.PI * 2); c.fill();
+    c.fillStyle = st.helmet;
+    c.beginPath(); c.arc(0, headY, 17, Math.PI * 0.92, Math.PI * 2.08); c.closePath(); c.fill(); c.stroke();
+    // Metallic visor shine
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.beginPath(); c.ellipse(-5, headY - 7, 6, 3, -0.4, 0, Math.PI * 2); c.fill();
+
+    c.restore();
+  }
+
+  function drawSpeedCam(p) {
+    const s = p.scale * 1.1;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(-3.5 * s, -68 * s, 7 * s, 68 * s);
+    ctx.fillStyle = '#1e293b'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = Math.max(1.2, 2.2 * s);
+    rr(ctx, -14 * s, -94 * s, 28 * s, 32 * s, 4 * s); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(0, -83 * s, 6 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(0, -83 * s, 2.5 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(-8 * s, -72 * s, 16 * s, 6 * s);
+    ctx.restore();
+  }
+
+  function drawPhotographer(p) {
+    const s = p.scale * 1.1;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = Math.max(1.5, 2.5 * s);
+    ctx.beginPath();
+    ctx.moveTo(-12 * s, 0); ctx.lineTo(-4 * s, -34 * s);
+    ctx.moveTo(4 * s, 0); ctx.lineTo(-4 * s, -34 * s);
+    ctx.stroke();
+    ctx.fillStyle = '#f97316';
+    rr(ctx, -6 * s, -54 * s, 20 * s, 28 * s, 5 * s); ctx.fill();
+    ctx.fillStyle = '#e2b28e';
+    ctx.beginPath(); ctx.arc(4 * s, -64 * s, 9 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-20 * s, -48 * s, 18 * s, 7 * s);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.arc(-20 * s, -44.5 * s, 3.2 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawVehicle(p, v) {
+    const w = Math.min(viewW * 0.34, p.laneW * v.laneFrac);
+    const h = w * v.aspect;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 2, w * 0.56, Math.max(3, h * 0.1), 0, 0, Math.PI * 2); ctx.fill();
+
+    if (v.isMoto) {
+      // Oncoming Motorcycle (Front View)
+      const tireW = w * 0.36;
+      ctx.fillStyle = '#0f172a';
+      rr(ctx, -tireW / 2, -h * 0.34, tireW, h * 0.34, tireW * 0.35); ctx.fill();
+      ctx.fillStyle = v.color; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1.2, w * 0.045);
+      if (v.kind === 'scooter_moto') {
+        rr(ctx, -w * 0.44, -h * 0.66, w * 0.88, h * 0.42, w * 0.16); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.44, -h * 0.56); ctx.lineTo(0, -h * 0.72); ctx.lineTo(w * 0.44, -h * 0.56);
+        ctx.lineTo(w * 0.30, -h * 0.28); ctx.lineTo(-w * 0.30, -h * 0.28);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      // Handlebars
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = Math.max(1.5, w * 0.08);
+      ctx.beginPath(); ctx.moveTo(-w * 0.66, -h * 0.68); ctx.lineTo(w * 0.66, -h * 0.68); ctx.stroke();
+      // Glowing headlight
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, -h * 0.52, Math.max(2.5, w * 0.17), 0, Math.PI * 2); ctx.fill();
+      // Rider torso + helmet
+      ctx.fillStyle = '#1e293b';
+      rr(ctx, -w * 0.36, -h * 0.84, w * 0.72, h * 0.24, w * 0.14); ctx.fill();
+      ctx.fillStyle = v.helmet || '#334155';
+      ctx.beginPath(); ctx.arc(0, -h * 0.90, w * 0.30, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      rr(ctx, -w * 0.20, -h * 0.94, w * 0.40, h * 0.08, 2); ctx.fill();
+    } else {
+      // Cars / SUVs / Taiwan Blue Truck / Gravel Truck
+      const tw = w * 0.18, th = h * 0.22;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-w * 0.48, -th, tw, th);
+      ctx.fillRect(w * 0.48 - tw, -th, tw, th);
+
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1.2, w * 0.025);
+      if (v.kind === 'truck' || v.kind === 'gravel') {
+        // Cargo box / gravel bed
+        ctx.fillStyle = v.kind === 'gravel' ? '#78716c' : '#334155';
+        rr(ctx, -w * 0.48, -h * 0.98, w * 0.96, h * 0.52, w * 0.05); ctx.fill(); ctx.stroke();
+        // Cab
+        ctx.fillStyle = v.color;
+        rr(ctx, -w * 0.46, -h * 0.72, w * 0.92, h * 0.62, w * 0.07); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        rr(ctx, -w * 0.38, -h * 0.66, w * 0.76, h * 0.24, w * 0.04); ctx.fill();
+      } else {
+        // Sedan / SUV body & cabin
+        ctx.fillStyle = v.color;
+        rr(ctx, -w * 0.50, -h * 0.62, w, h * 0.50, w * 0.09); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.40, -h * 0.60); ctx.lineTo(-w * 0.30, -h * 0.96);
+        ctx.lineTo(w * 0.30, -h * 0.96); ctx.lineTo(w * 0.40, -h * 0.60);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(-w * 0.34, -h * 0.62); ctx.lineTo(-w * 0.26, -h * 0.89);
+        ctx.lineTo(w * 0.26, -h * 0.89); ctx.lineTo(w * 0.34, -h * 0.62);
+        ctx.closePath(); ctx.fill();
+      }
+      // Headlights (oncoming) or Taillights (same direction)
+      ctx.fillStyle = v.oncoming ? '#fef08a' : '#ef4444';
+      ctx.fillRect(-w * 0.44, -h * 0.46, w * 0.18, h * 0.14);
+      ctx.fillRect(w * 0.26, -h * 0.46, w * 0.18, h * 0.14);
+      // Hazard flashers when rear-ended
+      if (v.hazardTimer > 0 && Math.floor(raceTime * 10) % 2 === 0) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-w * 0.48, -h * 0.36, w * 0.14, h * 0.12);
+        ctx.fillRect(w * 0.34, -h * 0.36, w * 0.14, h * 0.12);
+      }
+    }
+    ctx.restore();
+  }
+
+  function getPlayerScale() {
+    const playerBikeH = Math.round(viewH * 0.27);
+    return Math.min(1.42, Math.max(0.84, playerBikeH / 120));
+  }
+
+  function drawAIBike(p, ai) {
+    // STRICT RULE: AI club riders MUST NEVER appear larger than 86% of player's bike!
+    const maxAiScale = getPlayerScale() * 0.86;
+    const rawScale = (p.laneW * 0.30) / 56;
+    const s = Math.min(maxAiScale, Math.max(0.20, rawScale));
+    const lean = ai.crashTimer > 0 ? ai.crashSide * 0.92 : (getRoadCurve(ai.km) * 0.12 + ai.lean * 0.3);
+    drawRearBikeAndRider(ctx, ai.profile, p.x, p.y, s, lean, ai.ticketTimer > 0 || ai.crashTimer > 0, ai.wheelPhase, false);
+
+    ctx.save();
+    ctx.translate(p.x, p.y - 130 * s);
+    const label = ai.crashTimer > 0 ? `💥 ${ai.profile.name} 摔車!` : ai.profile.name;
+    const bw = ai.crashTimer > 0 ? 84 : 52;
+    ctx.fillStyle = ai.crashTimer > 0 ? 'rgba(225,29,72,0.92)' : 'rgba(8,16,30,0.88)';
+    rr(ctx, -bw / 2, -14, bw, 18, 6); ctx.fill();
+    ctx.strokeStyle = ai.crashTimer > 0 ? '#fef08a' : ai.profile.bikeAccent; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = ai.crashTimer > 0 ? '#fff' : '#fde047'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, 0, -1);
+    ctx.restore();
+  }
+
+  function drawPlayerBike() {
+    const r = getRider();
+    const px = viewW * 0.5;
+    const py = viewH * 0.92 + (player.speed > 20 ? Math.sin(raceTime * 28) * 1.8 : 0);
+    const s = getPlayerScale();
+    const braking = isHeld('brake') || player.ticketTimer > 0;
+    const lean = player.lean * 0.42 + (player.crashTimer > 0 ? Math.sin(raceTime * 25) * 0.65 : 0);
+    if (player.graceTimer > 0 && Math.floor(raceTime * 14) % 2 === 0) ctx.globalAlpha = 0.65;
+    drawRearBikeAndRider(ctx, r, px, py, s, lean, braking, player.wheelPhase, true);
+    ctx.globalAlpha = 1;
+  }
+
+  function renderRadar() {
+    const w = radarCanvas.parentElement.clientWidth, h = radarCanvas.parentElement.clientHeight;
+    if (w < 6) return;
+    radarCtx.clearRect(0, 0, w, h);
+    radarCtx.fillStyle = 'rgba(56,189,248,0.22)';
+    radarCtx.fillRect(0, h / 2 - 2, w, 4);
+
+    for (const c of speedCams) {
+      radarCtx.fillStyle = c.passed ? '#64748b' : '#f43f5e';
+      radarCtx.fillRect((c.km / TOTAL_DIST_KM) * w - 1, 2, 2, h - 4);
+    }
+    for (const ai of aiRiders) {
+      const bx = (ai.km / TOTAL_DIST_KM) * w;
+      radarCtx.fillStyle = ai.profile.bikeAccent;
+      radarCtx.beginPath(); radarCtx.arc(bx, h / 2, 6, 0, Math.PI * 2); radarCtx.fill();
+      radarCtx.fillStyle = '#0f172a'; radarCtx.font = 'bold 7.5px sans-serif'; radarCtx.textAlign = 'center';
+      radarCtx.fillText(ai.profile.short, bx, h / 2 + 2.6);
+    }
+    const rx = (player.km / TOTAL_DIST_KM) * w;
+    radarCtx.fillStyle = '#a3e635';
+    radarCtx.beginPath(); radarCtx.arc(rx, h / 2, 7.5, 0, Math.PI * 2); radarCtx.fill();
+    radarCtx.strokeStyle = '#0f172a'; radarCtx.lineWidth = 1.5; radarCtx.stroke();
+    radarCtx.fillStyle = '#0f172a'; radarCtx.font = 'bold 7.5px sans-serif'; radarCtx.textAlign = 'center';
+    radarCtx.fillText(getRider().short, rx, h / 2 + 2.6);
+  }
+
+  function formatMMSS(sec) {
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  /* =========================================================
+     9. UI BUTTON WIRING & MAIN LOOP
+     ========================================================= */
+  function toggleSound() {
+    unlockAudio(); soundOn = !soundOn;
+    const ic = soundOn ? '🔊' : '🔇';
+    document.getElementById('btn-sound').textContent = ic;
+    document.getElementById('btn-sound-title').textContent = ic;
+    if (!soundOn) updateEngineSound(0, false, false);
+  }
+  document.getElementById('btn-sound').addEventListener('click', toggleSound);
+  document.getElementById('btn-sound-title').addEventListener('click', toggleSound);
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+  document.getElementById('btn-resume').addEventListener('click', togglePause);
+  document.getElementById('btn-pause-restart').addEventListener('click', startGame);
+  document.getElementById('btn-pause-menu').addEventListener('click', () => {
+    state = 'title'; clearAllInputs(); updateEngineSound(0, false, false);
+    document.getElementById('pause-overlay').classList.add('hidden');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+  document.getElementById('btn-reroll').addEventListener('click', () => { unlockAudio(); SFX.click(); rerollAllStats(); buildRiderGrid(); });
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected'); currentMode = btn.dataset.mode;
+    });
+  });
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-replay').addEventListener('click', startGame);
+  document.getElementById('btn-reselect').addEventListener('click', () => {
+    state = 'title';
+    document.getElementById('result-overlay').classList.add('hidden');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const ta = document.createElement('textarea');
+    ta.value = shareText;
+    document.body.appendChild(ta); ta.select();
+    try {
+      document.execCommand('copy');
+      document.getElementById('copy-toast').textContent = '✅ 已複製戰績！快貼到 LINE 群組分享！';
+    } catch (e) {
+      document.getElementById('copy-toast').textContent = '請手動複製戰績';
+    }
+    document.body.removeChild(ta);
+  });
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  buildRiderGrid();
+  resizeAll();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
