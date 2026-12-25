@@ -1,0 +1,3343 @@
+<!DOCTYPE html>
+<!--
+  光華慢跑社：新月橋 ⇄ 碧潭 42.195K（清晨日出 Q 版動態競速版）
+  構想與規劃：陳建志
+  程式設計：Gemini
+  © 2026 陳建志
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>光華慢跑社：新月橋 ⇄ 碧潭 42.195K</title>
+<meta name="author" content="陳建志" />
+<meta property="og:title" content="光華慢跑社：新月橋 ⇄ 碧潭 42.195K" />
+<meta property="og:description" content="清晨從新月橋出發迎日出，一路跑到碧潭吊橋折返！選老康、簡老師、老羅、有田、建志、才哥、東旭或自訂跑友同場競速，遇見大洪必停拍照！" />
+<meta property="og:type" content="website" />
+<meta name="theme-color" content="#0b1322" />
+<style>
+  :root {
+    --bg: #08101e;
+    --panel: rgba(11, 19, 34, 0.97);
+    --lime: #a3e635;
+    --cyan: #22d3ee;
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ===== TOP HUD ===== */
+  #hud {
+    position: relative;
+    z-index: 20;
+    background: linear-gradient(180deg, rgba(8,16,30,0.98) 0%, rgba(11,19,34,0.92) 100%);
+    border-bottom: 1.5px solid rgba(255,255,255,0.14);
+    padding: 5px 8px 4px;
+    flex-shrink: 0;
+  }
+  .hud-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .hud-profile {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  #hud-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #1e3a8a 0%, #fb923c 78%, #475569 78%, #334155 100%);
+    border: 2px solid var(--lime);
+    display: block;
+    flex-shrink: 0;
+  }
+  .hud-pname { display: flex; flex-direction: column; line-height: 1.1; }
+  #hud-name { font-size: 13px; font-weight: 900; color: #fff; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hud-timeofday { font-size: 10px; font-weight: 800; color: #fde047; font-family: ui-monospace, monospace; }
+
+  .hud-metrics {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+  }
+  .metric-box { display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+  .metric-label { font-size: 9px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .metric-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 900;
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+  }
+  #hud-pace { font-size: 15px; color: #38bdf8; }
+  .hud-btns { display: flex; gap: 4px; flex-shrink: 0; }
+  .icon-btn {
+    height: 29px;
+    padding: 0 8px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(30,41,59,0.92);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  .bars-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+    margin-top: 3px;
+  }
+  .bar-wrap { display: flex; align-items: center; gap: 4px; }
+  .bar-tag { font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .bar-track {
+    flex: 1;
+    height: 7.5px;
+    background: rgba(255,255,255,0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+  #bar-stamina { background: linear-gradient(90deg, #ef4444, #fbbf24, #22c55e); width: 100%; }
+  #bar-stamina.low { animation: pulseLow 0.55s infinite alternate; }
+  @keyframes pulseLow { from { opacity: 1; } to { opacity: 0.5; } }
+  #bar-water { background: linear-gradient(90deg, #38bdf8, #06b6d4); width: 100%; }
+  .bar-pct {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    min-width: 26px;
+    text-align: right;
+  }
+  .mood-pill {
+    font-size: 10px;
+    font-weight: 800;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 1px 6px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mini Course Radar Bar */
+  #radar-wrap {
+    margin-top: 3px;
+    width: 100%;
+    height: 23px;
+    border-radius: 7px;
+    overflow: hidden;
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  #radar-canvas { display: block; width: 100%; height: 100%; }
+
+  /* Compact 8-Runner Live Standings Strip (4x2 on mobile, 8x1 on wide desktop) */
+  #standings-strip {
+    margin-top: 3px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+  }
+  @media (min-width: 900px) {
+    #standings-strip { grid-template-columns: repeat(8, 1fr); }
+  }
+  .st-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 1.5px 4px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.86);
+    border: 1px solid rgba(255,255,255,0.12);
+    font-size: 9.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .st-chip.me {
+    background: rgba(163, 230, 53, 0.18);
+    border-color: var(--lime);
+  }
+  .st-chip-left { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
+  .st-rank { color: #fde047; font-family: ui-monospace, monospace; }
+  .st-gap { font-size: 8.5px; font-family: ui-monospace, monospace; color: #cbd5e1; }
+
+  /* ===== STAGE ===== */
+  #stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    background: #1e3a8a;
+  }
+  #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  #zone-badge {
+    position: absolute;
+    top: 8px; left: 8px;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    z-index: 10;
+    flex-wrap: wrap;
+    max-width: 68%;
+  }
+  .stage-pill {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 900;
+    background: rgba(8,16,30,0.84);
+    border: 1.5px solid rgba(255,255,255,0.35);
+    color: #f8fafc;
+    white-space: nowrap;
+  }
+  #alert-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 900;
+    background: rgba(225, 29, 72, 0.94);
+    border: 1.5px solid #fecdd3;
+    color: #fff;
+    display: none;
+    z-index: 10;
+    animation: pulseWarn 0.7s infinite alternate;
+  }
+  @keyframes pulseWarn { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+  /* Camera Flash Effect for 大洪 */
+  #photo-flash {
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 35;
+    transition: opacity 0.14s ease-out;
+  }
+
+  /* 大洪 Photo Stop Banner */
+  #photo-banner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 32;
+    background: rgba(8, 16, 30, 0.92);
+    border: 3px solid #fbbf24;
+    border-radius: 18px;
+    padding: 10px 18px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    display: none;
+    pointer-events: none;
+  }
+  #photo-banner.show { display: block; }
+  #photo-banner h3 { margin: 0 0 3px; font-size: 15px; color: #fde047; font-weight: 900; }
+  #photo-banner p { margin: 0; font-size: 12px; color: #e2e8f0; font-weight: 700; }
+
+  /* Non-blocking Toast Stack */
+  #toast-stack {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    z-index: 14;
+    pointer-events: none;
+    width: 92%;
+    max-width: 440px;
+  }
+  .toast-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 900;
+    background: rgba(8,16,30,0.92);
+    border: 1.5px solid var(--lime);
+    color: #f8fafc;
+    box-shadow: 0 5px 16px rgba(0,0,0,0.38);
+    text-align: center;
+    animation: toastIn 0.22s ease-out;
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-6px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  /* ===== AID STATION POPUP ===== */
+  #station-overlay {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(95%, 440px);
+    z-index: 30;
+    background: rgba(8, 16, 30, 0.95);
+    border: 2.5px solid #38bdf8;
+    border-radius: 18px;
+    padding: 9px 11px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.58);
+    display: none;
+  }
+  #station-overlay.show { display: block; }
+  .st-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .st-title { font-size: 14.5px; font-weight: 900; color: #7dd3fc; }
+  .st-timer { font-family: ui-monospace, monospace; font-size: 10.5px; color: #fde047; font-weight: 800; }
+  .st-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 7px; }
+  .snack-btn {
+    border-radius: 11px;
+    padding: 6px 4px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(30,41,59,0.96);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.25;
+  }
+  .snack-btn:active { transform: scale(0.94); background: rgba(56,189,248,0.28); }
+  .snack-btn small { font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+
+  /* ===== BOTTOM CONTROLS ===== */
+  #controls {
+    position: relative;
+    z-index: 20;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(20,31,52,0.98) 0%, rgba(8,16,30,0.99) 100%);
+    border-top: 2px solid rgba(255,255,255,0.14);
+    padding: 7px 9px calc(7px + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-columns: 1.32fr 1fr;
+    gap: 8px;
+    height: 106px;
+  }
+  #rub-pad {
+    position: relative;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 58%, #0c4a6e 100%);
+    border: 2.5px solid #7dd3fc;
+    box-shadow: 0 4px 0 #082f49, inset 0 2px 12px rgba(255,255,255,0.24);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: none;
+  }
+  #rub-pad.active {
+    background: linear-gradient(135deg, #16a34a 0%, #0284c7 100%);
+    border-color: #bef264;
+  }
+  .rub-title {
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    pointer-events: none;
+  }
+  .rub-sub { font-size: 10px; font-weight: 700; color: #e0f2fe; margin-top: 2px; pointer-events: none; }
+  #rub-heat-bar {
+    position: absolute;
+    bottom: 0; left: 0; height: 6px; width: 0%;
+    background: linear-gradient(90deg, #fde047, #fb923c, #ef4444);
+    pointer-events: none;
+  }
+  #rub-spark {
+    position: absolute;
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(250,204,21,0.5) 45%, transparent 72%);
+    transform: translate(-50%, -50%);
+    pointer-events: none; opacity: 0; transition: opacity 0.1s;
+  }
+  .right-pad { display: flex; flex-direction: column; gap: 6px; }
+  .right-top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
+  .ctrl-btn {
+    border-radius: 13px;
+    font-weight: 900;
+    font-size: 12.5px;
+    border: 2px solid rgba(255,255,255,0.3);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    line-height: 1.08;
+  }
+  .ctrl-btn:active, .ctrl-btn.pressed { transform: translateY(2px); filter: brightness(1.12); }
+  #btn-jump {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    border-color: #fde68a; color: #451a03; box-shadow: 0 3px 0 #78350f;
+  }
+  #btn-slow {
+    background: linear-gradient(180deg, #64748b 0%, #334155 100%);
+    border-color: #cbd5e1; box-shadow: 0 3px 0 #1e293b;
+  }
+  #btn-action {
+    height: 36px;
+    border-radius: 12px;
+    background: rgba(30,41,59,0.92);
+    border: 2px dashed rgba(148,163,184,0.45);
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; touch-action: none; padding: 0 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #btn-action.ready { border-style: solid; color: #0f172a; animation: actionGlow 0.65s infinite alternate; }
+  #btn-action.ready-aid { background: linear-gradient(90deg, #38bdf8, #a3e635); border-color: #fff; }
+  #btn-action.ready-friend { background: linear-gradient(90deg, #fde047, #fb923c); border-color: #fff; }
+  #btn-action.ready-pretty { background: linear-gradient(90deg, #f9a8d4, #fb7185); border-color: #fff; }
+  #btn-action.ready-passer { background: linear-gradient(90deg, #c4b5fd, #67e8f9); border-color: #fff; }
+  @keyframes actionGlow {
+    from { box-shadow: 0 0 0 rgba(255,255,255,0.2); transform: scale(1); }
+    to { box-shadow: 0 0 14px rgba(255,255,255,0.8); transform: scale(1.02); }
+  }
+
+  /* ===== FULL OVERLAYS: SELECTION, PAUSE & CERTIFICATE ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: radial-gradient(circle at 50% 0%, rgba(251,146,60,0.24), rgba(8,16,30,0.97) 68%);
+    backdrop-filter: blur(6px);
+    touch-action: pan-y;
+  }
+  .overlay.hidden { display: none; }
+  .panel {
+    width: 100%;
+    max-width: 1020px;
+    max-height: 96dvh;
+    background: var(--panel);
+    border: 2.5px solid var(--amber);
+    border-radius: 22px;
+    box-shadow: 0 22px 55px rgba(0,0,0,0.72);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-scroll {
+    padding: 12px 13px 10px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    flex: 1;
+    text-align: center;
+  }
+  .panel-sticky-foot {
+    flex-shrink: 0;
+    padding: 8px 14px calc(9px + env(safe-area-inset-bottom, 0px));
+    background: rgba(8, 16, 30, 0.99);
+    border-top: 1.5px solid rgba(251, 191, 36, 0.28);
+    text-align: center;
+  }
+
+  .panel-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 4px;
+  }
+  .title-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(251,191,36,0.16);
+    border: 1px solid var(--amber);
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .title-sound-btn {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .panel h1 { margin: 2px 0 0; font-size: 20px; font-weight: 900; color: #fff; line-height: 1.2; }
+  .panel p.lead { margin: 4px 0 9px; font-size: 11.5px; color: #cbd5e1; line-height: 1.38; }
+
+  /* 8-Runner Selection Grid: 2x4 mobile, 4x2 desktop */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  @media (min-width: 780px) {
+    .char-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .char-card {
+    background: rgba(20, 30, 48, 0.96);
+    border: 2.5px solid rgba(255,255,255,0.16);
+    border-radius: 15px;
+    padding: 6px 7px 8px;
+    cursor: pointer;
+    transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .char-card.selected {
+    border-color: var(--lime);
+    background: linear-gradient(180deg, rgba(163,230,53,0.15) 0%, rgba(251,146,60,0.14) 100%);
+    box-shadow: 0 0 18px rgba(163,230,53,0.42);
+  }
+  .char-preview {
+    width: 100%;
+    height: 122px;
+    border-radius: 11px;
+    border: 1.5px solid rgba(255,255,255,0.3);
+    margin-bottom: 6px;
+    display: block;
+    background: #1e3a8a;
+  }
+  @media (min-width: 780px) {
+    .char-preview { height: 132px; }
+  }
+  .char-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 5px;
+    width: 100%;
+  }
+  .char-name { font-size: 15px; font-weight: 900; color: #fff; }
+  .char-age {
+    font-size: 10px;
+    font-weight: 800;
+    color: #cbd5e1;
+    background: rgba(255,255,255,0.12);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .custom-name-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    margin-bottom: 5px;
+  }
+  .custom-name-input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(2, 6, 23, 0.85);
+    border: 1.5px solid rgba(56, 189, 248, 0.65);
+    border-radius: 8px;
+    padding: 3px 6px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .custom-name-input:focus { border-color: var(--lime); }
+  .mini-reroll-btn {
+    border: 1.5px solid #fbbf24;
+    background: rgba(251,191,36,0.18);
+    color: #fef08a;
+    border-radius: 8px;
+    padding: 3px 6px;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mini-reroll-btn:active { transform: scale(0.92); }
+
+  /* ONLY 2 Attribute Bars: 極速 & 耐力 */
+  .char-bars {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 10px;
+    color: #cbd5e1;
+  }
+  .mini-stat-row { display: flex; align-items: center; gap: 5px; }
+  .mini-stat-row .lbl { width: 24px; text-align: right; font-weight: 800; flex-shrink: 0; }
+  .mini-stat-row .val { width: 32px; text-align: left; font-family: ui-monospace, monospace; font-size: 9.5px; color: #7dd3fc; font-weight: 800; flex-shrink: 0; }
+  .mini-stat-track {
+    flex: 1; height: 6.5px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); overflow: hidden;
+  }
+  .mini-stat-fill { height: 100%; border-radius: 999px; }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 0 auto 7px;
+    max-width: 560px;
+  }
+  .mode-btn {
+    border-radius: 12px; padding: 5px 4px;
+    border: 2px solid rgba(255,255,255,0.2);
+    background: rgba(30,41,59,0.9); color: #e2e8f0;
+    cursor: pointer; font-size: 11.5px; font-weight: 800; line-height: 1.2;
+  }
+  .mode-btn small { display: block; font-size: 9px; color: #94a3b8; font-weight: 600; }
+  .mode-btn.selected { border-color: var(--lime); background: rgba(163,230,53,0.18); color: #fff; }
+  .mode-btn.selected small { color: #bef264; }
+
+  .primary-btn {
+    width: 100%;
+    max-width: 560px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(90deg, #fbbf24, #a3e635, #22d3ee);
+    color: #0f172a;
+    font-size: 15.5px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #155e75;
+    margin: 0 auto;
+    display: block;
+  }
+  .primary-btn:active { transform: translateY(2px); }
+  .secondary-btn {
+    width: 100%;
+    padding: 10px 8px;
+    border-radius: 13px;
+    border: 2px solid rgba(255,255,255,0.28);
+    background: rgba(30,41,59,0.92);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  /* Result Certificate */
+  .res-top {
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px; margin: 6px 0 8px;
+    flex-wrap: wrap;
+  }
+  #res-avatar {
+    width: 112px;
+    height: 130px;
+    border-radius: 15px;
+    background: #bae6fd;
+    border: 3px solid #fbbf24;
+    display: block;
+    flex-shrink: 0;
+  }
+  .res-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 6px; margin: 6px 0 9px; text-align: left;
+  }
+  @media (min-width: 600px) { .res-grid { grid-template-columns: repeat(4, 1fr); } }
+  .res-stat {
+    background: rgba(30,41,59,0.92);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 11px; padding: 6px 8px;
+  }
+  .res-stat small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+  .res-stat strong { font-size: 13px; color: #fff; font-family: ui-monospace, "PingFang TC", monospace; }
+
+  .table-wrap { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+  .club-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    background: rgba(2, 6, 23, 0.65);
+    border-radius: 12px;
+    overflow: hidden;
+    text-align: left;
+  }
+  .club-table th { background: rgba(251,191,36,0.22); color: #fde68a; padding: 6px 5px; font-weight: 800; white-space: nowrap; }
+  .club-table td { padding: 5px; border-top: 1px solid rgba(255,255,255,0.08); font-weight: 700; vertical-align: middle; }
+  .club-table td.mono { font-family: ui-monospace, monospace; white-space: nowrap; }
+  .club-table tr.me { background: rgba(163,230,53,0.16); color: #bef264; }
+  .res-btn-row { display: grid; grid-template-columns: 1fr; gap: 7px; }
+  @media (min-width: 600px) { .res-btn-row { grid-template-columns: 1.4fr 1fr 1.1fr; } }
+  .copy-toast { margin-top: 6px; font-size: 11.5px; color: #bef264; font-weight: 800; min-height: 16px; }
+
+  .credit-footer {
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(251, 191, 36, 0.22);
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-align: center;
+  }
+  .credit-footer span { color: #fde68a; font-weight: 800; }
+  .pause-panel { max-width: 360px; }
+  .pause-btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HUD -->
+  <header id="hud">
+    <div class="hud-top">
+      <div class="hud-profile">
+        <canvas id="hud-avatar"></canvas>
+        <div class="hud-pname">
+          <span id="hud-name">老康</span>
+          <span id="hud-timeofday">🌅 05:00 • 22°C</span>
+        </div>
+      </div>
+      <div class="hud-metrics">
+        <div class="metric-box">
+          <span class="metric-label">即時配速</span>
+          <span class="metric-val" id="hud-pace">6'00"</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">里程 / 42.195K</span>
+          <span class="metric-val" id="hud-dist">0.00</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label">經過時間</span>
+          <span class="metric-val" id="hud-clock">00:00:00</span>
+        </div>
+      </div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="btn-sound" title="音效開關">🔊</button>
+        <button class="icon-btn" id="btn-pause" title="暫停">⏸</button>
+        <button class="icon-btn" id="btn-switch" title="回選單">選單</button>
+      </div>
+    </div>
+
+    <div class="bars-row">
+      <div class="bar-wrap">
+        <span class="bar-tag">⚡體能</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-stamina"></div></div>
+        <span class="bar-pct" id="pct-stamina">100%</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-tag">💧水分</span>
+        <div class="bar-track"><div class="bar-fill" id="bar-water"></div></div>
+        <span class="bar-pct" id="pct-water">100%</span>
+      </div>
+      <div class="mood-pill" id="hud-mood">📸0 ★0</div>
+    </div>
+
+    <div id="radar-wrap">
+      <canvas id="radar-canvas"></canvas>
+    </div>
+
+    <div id="standings-strip"></div>
+  </header>
+
+  <!-- GAME STAGE -->
+  <div id="stage-wrap">
+    <canvas id="game-canvas"></canvas>
+    <div id="zone-badge">
+      <span class="stage-pill" id="loc-pill">🌙 新月橋出發</span>
+      <span class="stage-pill" id="slope-pill">平路 0%</span>
+    </div>
+    <div id="alert-badge">💧 口渴! 體能下降加快</div>
+    <div id="toast-stack"></div>
+    <div id="photo-flash"></div>
+    <div id="photo-banner">
+      <h3>📸 大洪幫你拍帥照！</h3>
+      <p id="photo-banner-sub">全員必停！微笑比 YA 看鏡頭…</p>
+    </div>
+
+    <!-- AID STATION OVERLAY -->
+    <div id="station-overlay">
+      <div class="st-head">
+        <div class="st-title" id="st-title">🥤 4K 河濱補給站</div>
+        <div class="st-timer" id="st-timer">停站 00:00 (+00:00:00)</div>
+      </div>
+      <div class="st-grid">
+        <button class="snack-btn" id="st-sports">💧 冰水/運動飲料<small>降溫 +16體能/+38水</small></button>
+        <button class="snack-btn" id="st-banana">🍌 香蕉能量膠<small>慢補 +32體能/+8水</small></button>
+        <button class="snack-btn" id="st-salt">🧂 鹽錠補給<small>+22體能 抗熱抗抽筋</small></button>
+      </div>
+      <button class="primary-btn" id="st-go">🏃 立刻出發繼續跑！</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTROLS -->
+  <div id="controls">
+    <div id="rub-pad">
+      <div class="rub-title">⇄ 來回摩擦 / 連點加速</div>
+      <div class="rub-sub" id="rub-sub">清晨從新月橋出發！</div>
+      <div id="rub-heat-bar"></div>
+      <div id="rub-spark"></div>
+    </div>
+    <div class="right-pad">
+      <div class="right-top-row">
+        <button class="ctrl-btn" id="btn-jump">🦘<br>跳躍</button>
+        <button class="ctrl-btn" id="btn-slow">🐌<br>慢跑</button>
+      </div>
+      <button id="btn-action">附近無互動目標</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8-RUNNER SELECTION OVERLAY -->
+<div class="overlay" id="title-overlay">
+  <div class="panel">
+    <div class="panel-scroll">
+      <div class="panel-top-bar">
+        <div class="title-badge">光華慢跑社 • 清晨新月橋 ⇄ 碧潭 42.195K</div>
+        <button class="icon-btn title-sound-btn" id="btn-sound-title">🔊</button>
+      </div>
+      <h1>光華慢跑社：迎向日出 42K！</h1>
+      <p class="lead">清晨 05:00 從新月橋出發跑向碧潭吊橋折返！8 位團友同場競速，沿途遇見攝影師「大洪」全員必停拍照！</p>
+      <div class="char-grid" id="char-grid"></div>
+    </div>
+    <div class="panel-sticky-foot">
+      <div class="mode-grid">
+        <button class="mode-btn" data-mode="fast">⚡ 3分鐘快玩版<small>節奏超爽快</small></button>
+        <button class="mode-btn selected" data-mode="standard">🏃 5分鐘標準版<small>推薦體驗</small></button>
+        <button class="mode-btn" data-mode="endurance">🔥 8分鐘耐力版<small>完整晨跑</small></button>
+      </div>
+      <button class="primary-btn" id="btn-start">🌅 清晨開跑！新月橋 GO</button>
+      <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="overlay hidden" id="pause-overlay">
+  <div class="panel pause-panel">
+    <div class="panel-scroll">
+      <div class="title-badge">晨跑暫停中</div>
+      <h1 style="margin-top:6px;">河濱樹蔭下喘口氣！</h1>
+      <div class="pause-btn-stack">
+        <button class="primary-btn" id="btn-resume">▶ 繼續晨跑</button>
+        <button class="secondary-btn" id="btn-pause-restart">🔄 重新開跑</button>
+        <button class="secondary-btn" id="btn-pause-menu">🏠 返回選角</button>
+      </div>
+      <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT / CERTIFICATE OVERLAY -->
+<div class="overlay hidden" id="result-overlay">
+  <div class="panel">
+    <div class="panel-scroll">
+      <div class="title-badge" id="res-stamp">光華慢跑社 • 新月橋⇄碧潭 完賽證明</div>
+      <h1 id="res-heading">🏅 恭喜跑回新月橋 42.195K！</h1>
+      <div class="res-top">
+        <canvas id="res-avatar"></canvas>
+        <div style="text-align:left;max-width:340px;">
+          <div style="font-size:21px;font-weight:900;color:#fff" id="res-runner-name">老康</div>
+          <div style="font-size:12px;font-weight:800;color:#fde68a;" id="res-runner-sub">光華慢跑社 • 社團成員</div>
+          <div style="font-size:13px;color:#bef264;font-weight:900;margin-top:3px" id="res-medal">河濱飛毛腿</div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px" id="res-coach">清晨迎日出完賽！</div>
+        </div>
+      </div>
+      <div class="res-grid">
+        <div class="res-stat"><small>完賽時間</small><strong id="res-clock">03:05:12</strong></div>
+        <div class="res-stat"><small>均速 / 最快</small><strong id="res-pace">4'23" / 4'08"</strong></div>
+        <div class="res-stat"><small>模式 / 剩餘體能</small><strong id="res-mode-stam">5分鐘 / 68%</strong></div>
+        <div class="res-stat"><small>大洪拍照 / 補給 / 星星</small><strong id="res-extras">3張 / 3站 / 8★</strong></div>
+      </div>
+
+      <div style="text-align:left;font-size:12px;font-weight:900;color:#fde68a;margin-bottom:4px">🏆 光華慢跑社 8 人同場競速戰績表</div>
+      <div class="table-wrap">
+        <table class="club-table">
+          <thead>
+            <tr>
+              <th>名次</th>
+              <th>跑友</th>
+              <th>完賽時間</th>
+              <th>均速</th>
+              <th>📸拍照</th>
+              <th>賽況亮點</th>
+            </tr>
+          </thead>
+          <tbody id="club-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="res-btn-row">
+        <button class="primary-btn" id="btn-replay" style="max-width:none">再跑一趟（重新隨機賽況）</button>
+        <button class="secondary-btn" id="btn-reselect">更換跑友</button>
+        <button class="secondary-btn" id="btn-copy">📋 複製戰績分享給跑團</button>
+      </div>
+      <div class="copy-toast" id="copy-toast"></div>
+      <div class="credit-footer">© 2026 <span>陳建志</span> ｜ 構想與規劃：<span>陳建志</span> ・ 程式設計：<span>Gemini</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CONSTANTS & 8 GUANGHUA RUNNING CLUB MEMBERS
+        (Hidden traits remain secret in selection UI!)
+     ========================================================= */
+  const TOTAL_KM = 42.195;
+  const CUTOFF_GAME_SEC = 7 * 3600;
+  const PX_PER_KM = 1120;
+
+  const MODES = {
+    fast:      { label: '3分鐘快玩版', targetDurationSec: 180 },
+    standard:  { label: '5分鐘標準版', targetDurationSec: 300 },
+    endurance: { label: '8分鐘耐力版', targetDurationSec: 480 }
+  };
+
+  // Safe local chibi drawing bounds for guaranteed zero-cropping
+  const CHIBI_BOUNDS = { w: 106, h: 154, top: -144, bot: 10 };
+
+  // Da-Hong (大洪) photo spots: tall, chubby, glasses, DSLR camera!
+  const DAHONG_STYLE = {
+    role: 'dahong', gender: 'M', age: 'adult',
+    skin: '#e0b08b', skinHi: '#f0c9aa',
+    shirtColor: '#1e3a8a', shortsColor: '#334155',
+    glasses: true, broad: true, chubby: true, tall: true,
+    hairColor: '#1e293b', shoeColor: '#475569', shoeStripe: '#f8fafc',
+    camera: true
+  };
+
+  const DAHONG_SPOTS_KM = [7.2, 21.1, 34.4];
+
+  // Pace to 0-100 speed bar helper
+  function paceToSpeedBar(paceSec) {
+    return Math.max(25, Math.min(99, Math.round(100 - ((paceSec - 240) / 165) * 65)));
+  }
+
+  const RUNNERS = [
+    {
+      // 1. 老康：51歲，最快 4:10，體能好、耐力佳、耐熱力佳
+      id: 'laokang', name: '老康', short: '康', age: 51, bib: '10752',
+      maxPaceSec: 250, downhillPaceSec: 238,
+      enduranceBar: 93,
+      // Hidden mechanics
+      drainMult: 0.80, uphillMult: 0.92, uphillSpeedFactor: 0.92,
+      heatPenaltyMult: 0.20, // 耐熱力佳！大太陽幾乎不掉速不耗體力
+      lateFadeKm: 36, lateFadePower: 1.05,
+      chattyProb: 0.08, walkSecondHalf: false, luckyEndurance: false, sandals: false,
+      accent: '#fb923c',
+      chatLines: ['大太陽正好練耐熱！', '穩穩配速別爆掉！', '大洪快幫我拍帥一點！'],
+      style: {
+        role: 'laokang', gender: 'M', age: 'middle',
+        skin: '#cf976b', skinHi: '#e2b189',
+        capColor: '#1e293b', emblem: true,
+        sunglasses: true, glasses: false,
+        shortSleeve: true, shirtColor: '#ff6b42', shirtBottomBlue: true,
+        watchColor: '#f8fafc', watchBezel: '#cbd5e1',
+        shortsColor: '#334155', socksColor: '#0f172a',
+        shoeColor: '#f8fafc', shoeStripe: '#f97316'
+      }
+    },
+    {
+      // 2. 簡老師：66歲，最快 6:00，體能持續力好，上坡很弱，耐力看運氣
+      id: 'jian', name: '簡老師', short: '簡', age: 66, bib: '5021',
+      maxPaceSec: 360, downhillPaceSec: 342,
+      enduranceBar: 74,
+      // Hidden mechanics
+      drainMult: 0.84, uphillMult: 1.75, uphillSpeedFactor: 0.72, // 上坡很弱！
+      heatPenaltyMult: 1.0,
+      lateFadeKm: 30, lateFadePower: 1.15,
+      chattyProb: 0.14, walkSecondHalf: false, luckyEndurance: true, sandals: false,
+      accent: '#bef264',
+      chatLines: ['平路我很有持續力喔！', '唉唷這上坡好硬啊～', '今天運氣不錯腳感順！'],
+      style: {
+        role: 'jian', gender: 'M', age: 'senior',
+        skin: '#c78c61', skinHi: '#dba67d',
+        capColor: '#f8fafc', capTrim: '#0f172a',
+        sunglasses: false, glasses: false,
+        shortSleeve: false, shirtColor: '#d9f99d', blueStraps: true, chestText: '新莊慢跑',
+        muscular: true, watchColor: '#eab308', watchBezel: '#1e293b',
+        shortsColor: '#111827', belt: true, hangingCup: true,
+        socksColor: '#bae6fd', shoeColor: '#f8fafc', shoeStripe: '#fde047'
+      }
+    },
+    {
+      // 3. 老羅：58歲，最快 4:40，體能好，耐力佳，上坡超強，穿拖鞋
+      id: 'laoluo', name: '老羅', short: '羅', age: 58, bib: '',
+      maxPaceSec: 280, downhillPaceSec: 268,
+      enduranceBar: 95,
+      // Hidden mechanics
+      drainMult: 0.78, uphillMult: 0.42, uphillSpeedFactor: 1.05, // 上坡超強！越爬越快！
+      heatPenaltyMult: 0.88,
+      lateFadeKm: 36, lateFadePower: 1.05,
+      chattyProb: 0.10, walkSecondHalf: false, luckyEndurance: false, sandals: true,
+      accent: '#facc15',
+      chatLines: ['穿拖鞋跑上坡最爽！', '拖鞋抓地力一流啦！', '上坡我先超車囉～'],
+      style: {
+        role: 'laoluo', gender: 'M', age: 'middle',
+        skin: '#d8a178', skinHi: '#eab892',
+        capColor: null, hairColor: '#334155', shortHair: true,
+        sunglasses: false, glasses: true,
+        shortSleeve: true, shirtColor: '#fb923c', bottleColor: '#38bdf8',
+        watchColor: '#1e293b', watchBezel: '#475569',
+        shortsColor: '#1e293b',
+        sandals: '#facc15' // 黃色夾腳拖鞋！
+      }
+    },
+    {
+      // 4. 有田：57歲，最快 4:35，體能好，耐力佳，上下坡平平
+      id: 'youtian', name: '有田', short: '田', age: 57, bib: '',
+      maxPaceSec: 275, downhillPaceSec: 270,
+      enduranceBar: 90,
+      // Hidden mechanics
+      drainMult: 0.84, uphillMult: 1.0, uphillSpeedFactor: 0.90,
+      heatPenaltyMult: 0.95,
+      lateFadeKm: 35, lateFadePower: 1.08,
+      chattyProb: 0.10, walkSecondHalf: false, luckyEndurance: false, sandals: false,
+      accent: '#a3e635',
+      chatLines: ['呼吸節奏穩穩帶！', '今天河濱微風真舒服', '大家一起完賽！'],
+      style: {
+        role: 'youtian', gender: 'M', age: 'middle',
+        skin: '#d29c73', skinHi: '#e4b38d',
+        capColor: '#1e293b', capLogoYellow: true,
+        sunglasses: false, glasses: false,
+        longSleeve: true, shirtColor: '#a3e635', navySidePanels: true, bottleColor: '#0284c7',
+        watchColor: '#0f172a', watchBezel: '#334155',
+        shortsColor: '#1d4ed8', socksColor: '#f8fafc',
+        shoeColor: '#1e293b', shoeStripe: '#cbd5e1'
+      }
+    },
+    {
+      // 5. 建志：51歲，最快 5:10，體能普，耐力普，後段衰退快
+      id: 'jianzhi', name: '建志', short: '志', age: 51, bib: '',
+      maxPaceSec: 310, downhillPaceSec: 296,
+      enduranceBar: 70,
+      // Hidden mechanics
+      drainMult: 1.00, uphillMult: 1.12, uphillSpeedFactor: 0.88,
+      heatPenaltyMult: 1.12,
+      lateFadeKm: 23, lateFadePower: 1.55, // 後段衰退快！
+      chattyProb: 0.14, walkSecondHalf: false, luckyEndurance: false, sandals: false,
+      accent: '#38bdf8',
+      chatLines: ['前面先跑起來再說！', '折返後腿好像有點沉…', '水站多喝兩杯撐住！'],
+      style: {
+        role: 'jianzhi', gender: 'M', age: 'middle',
+        skin: '#d9a47c', skinHi: '#ebb994',
+        visor: '#111827', spiky: true, hairColor: '#0f172a',
+        sunglasses: false, glasses: false,
+        shortSleeve: true, shirtColor: '#ff7a29', chestText: 'RUN', bottleColor: '#fef08a',
+        shortsColor: '#111827', shortsSideRed: true,
+        socksColor: '#111827', shoeColor: '#f97316', shoeStripe: '#111827'
+      }
+    },
+    {
+      // 6. 才哥：63歲，最快 6:20，體能佳，耐力佳，整路遇到人就聊天所以會掉速
+      id: 'caige', name: '才哥', short: '才', age: 63, bib: '',
+      maxPaceSec: 380, downhillPaceSec: 364,
+      enduranceBar: 88,
+      // Hidden mechanics
+      drainMult: 0.82, uphillMult: 0.96, uphillSpeedFactor: 0.90,
+      heatPenaltyMult: 0.90,
+      lateFadeKm: 37, lateFadePower: 1.05,
+      chattyProb: 0.68, // 整路遇到人就聊天！
+      walkSecondHalf: false, luckyEndurance: false, sandals: false,
+      accent: '#f43f5e',
+      chatLines: ['早安啊！今天好天氣捏～', '跑完等下要吃哪家早餐？', '慢慢跑才看得到風景啦！', '嘿！好久不見聊一下！'],
+      style: {
+        role: 'caige', gender: 'M', age: 'senior',
+        skin: '#d69d72', skinHi: '#e6b48c',
+        capColor: '#facc15', gogglesOnCap: '#06b6d4',
+        sunglasses: false, glasses: false,
+        shortSleeve: true, shirtColor: '#f94c26',
+        vestColor: '#111827', vestTrim: '#06b6d4',
+        watchColor: '#1e293b', watchBezel: '#475569',
+        shortsColor: '#1e293b', socksColor: '#0f172a',
+        shoeColor: '#334155', shoeStripe: '#bef264'
+      }
+    },
+    {
+      // 7. 東旭：52歲，最快 6:00，體能不好，耐力不好，後半段會慢到在走路
+      id: 'dongxu', name: '東旭', short: '旭', age: 52, bib: '5469',
+      maxPaceSec: 360, downhillPaceSec: 348,
+      enduranceBar: 34,
+      // Hidden mechanics
+      drainMult: 1.38, uphillMult: 1.30, uphillSpeedFactor: 0.80,
+      heatPenaltyMult: 1.28,
+      lateFadeKm: 20, lateFadePower: 1.75,
+      chattyProb: 0.12, walkSecondHalf: true, // 後半段會慢到在走路！
+      luckyEndurance: false, sandals: false,
+      accent: '#fde047',
+      chatLines: ['前半段慢慢晃就好…', '碧潭折返後先用走的！', '走完也是42K啦哈哈！'],
+      style: {
+        role: 'dongxu', gender: 'M', age: 'middle',
+        skin: '#e0b08a', skinHi: '#f0c7a6',
+        capColor: '#f8fafc',
+        sunglasses: false, glasses: true,
+        shortSleeve: true, shirtColor: '#facc15',
+        vestColor: '#0284c7', vestTrim: '#bef264',
+        watchColor: '#0f172a', watchBezel: '#334155',
+        shortsColor: '#0f172a', socksColor: '#334155',
+        shoeColor: '#111827', shoeStripe: '#f8fafc'
+      }
+    },
+    {
+      // 8. 自訂姓名選手，屬性隨機
+      id: 'custom', name: '玩家填寫', short: '玩', age: null, bib: '8888',
+      isCustom: true,
+      maxPaceSec: 300, downhillPaceSec: 288,
+      enduranceBar: 72,
+      drainMult: 0.96, uphillMult: 1.0, uphillSpeedFactor: 0.90,
+      heatPenaltyMult: 0.95,
+      lateFadeKm: 30, lateFadePower: 1.15,
+      chattyProb: 0.16, walkSecondHalf: false, luckyEndurance: false, sandals: false,
+      accent: '#c084fc',
+      chatLines: ['光華慢跑社讚啦！', '今天狀態神秘爆發！', '一起迎向日出！'],
+      style: {
+        role: 'custom', gender: 'M', age: 'adult',
+        skin: '#e2b28e', skinHi: '#f0c9aa',
+        headband: '#c084fc', hairColor: '#1e293b',
+        sunglasses: false, glasses: false,
+        shortSleeve: true, shirtColor: '#14b8a6', chestText: '光華',
+        watchColor: '#f8fafc', watchBezel: '#334155',
+        shortsColor: '#0f172a', socksColor: '#f8fafc',
+        shoeColor: '#a855f7', shoeStripe: '#fde047'
+      }
+    }
+  ];
+
+  // Recompute km/h speeds for a runner
+  function syncRunnerSpeeds(r) {
+    r.maxKmh = 3600 / r.maxPaceSec;
+    r.downMaxKmh = 3600 / r.downhillPaceSec;
+    r.speedBar = paceToSpeedBar(r.maxPaceSec);
+  }
+  RUNNERS.forEach(syncRunnerSpeeds);
+
+  function randomizeCustomRunner() {
+    const c = RUNNERS.find(r => r.id === 'custom');
+    c.maxPaceSec = Math.round(255 + Math.random() * 120); // 4:15 ~ 6:15
+    c.downhillPaceSec = Math.max(240, c.maxPaceSec - 12);
+    c.enduranceBar = Math.round(35 + Math.random() * 62);
+    c.drainMult = 1.32 - (c.enduranceBar / 100) * 0.54;
+    c.uphillMult = 0.65 + Math.random() * 0.75;
+    c.uphillSpeedFactor = 0.80 + Math.random() * 0.22;
+    c.heatPenaltyMult = 0.45 + Math.random() * 0.85;
+    c.lateFadeKm = Math.round(22 + (c.enduranceBar / 100) * 16);
+    c.lateFadePower = 1.05 + (1 - c.enduranceBar / 100) * 0.55;
+    c.chattyProb = 0.08 + Math.random() * 0.30;
+    c.walkSecondHalf = c.enduranceBar < 44;
+    const shirts = ['#14b8a6', '#8b5cf6', '#0ea5e9', '#ec4899', '#10b981'];
+    const bands = ['#fde047', '#c084fc', '#38bdf8', '#fb7185', '#a3e635'];
+    c.style.shirtColor = shirts[Math.floor(Math.random() * shirts.length)];
+    c.style.headband = bands[Math.floor(Math.random() * bands.length)];
+    syncRunnerSpeeds(c);
+  }
+  randomizeCustomRunner();
+
+  let selectedId = 'laokang';
+  let currentMode = 'standard';
+  const getSelectedRunner = () => RUNNERS.find(r => r.id === selectedId) || RUNNERS[0];
+  const getTimeScale = () => (TOTAL_KM * 295) / MODES[currentMode].targetDurationSec;
+
+  /* =========================================================
+     2. WEB AUDIO API SFX (with Sandal Slap & Camera Shutter!)
+     ========================================================= */
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let soundOn = true;
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    } catch (e) {}
+  }
+  function tone(freq, type = 'sine', dur = 0.09, vol = 0.07, delay = 0, freqEnd = null) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+      gain.gain.setValueAtTime(vol, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + dur);
+    } catch (e) {}
+  }
+  const SFX = {
+    select:   () => { tone(523, 'sine', 0.06, 0.07, 0); tone(784, 'triangle', 0.11, 0.07, 0.05); },
+    step:     (isSandal) => isSandal
+                ? tone(220 + Math.random() * 45, 'square', 0.028, 0.018, 0, 95)
+                : tone(108 + Math.random() * 28, 'triangle', 0.035, 0.02, 0, 56),
+    jump:     () => tone(260, 'sine', 0.14, 0.08, 0, 620),
+    star:     () => { tone(880, 'sine', 0.06, 0.07, 0); tone(1320, 'triangle', 0.13, 0.07, 0.05); },
+    stumble:  () => tone(180, 'sawtooth', 0.14, 0.06, 0, 72),
+    gulp:     () => { tone(360, 'sine', 0.06, 0.08, 0, 520); tone(460, 'sine', 0.07, 0.07, 0.07, 640); },
+    clap:     () => { tone(420, 'square', 0.04, 0.04, 0, 180); tone(580, 'triangle', 0.09, 0.06, 0.04); },
+    whoosh:   () => tone(300, 'sine', 0.16, 0.05, 0, 680),
+    shutter:  () => { tone(1350, 'square', 0.035, 0.08, 0, 460); tone(880, 'triangle', 0.07, 0.07, 0.045, 280); },
+    cheer:    () => { tone(523, 'triangle', 0.07, 0.05, 0); tone(659, 'triangle', 0.07, 0.05, 0.05); tone(784, 'triangle', 0.11, 0.05, 0.1); },
+    pretty:   () => { tone(784, 'sine', 0.07, 0.06, 0); tone(1046, 'sine', 0.08, 0.06, 0.05); tone(1318, 'sine', 0.13, 0.06, 0.11); },
+    finish:   () => [523,659,784,1046,784,1046,1318].forEach((f,i)=>tone(f,'triangle',0.19,0.08,i*0.08)),
+    cutoff:   () => [330,293,261,220].forEach((f,i)=>tone(f,'sine',0.2,0.08,i*0.13))
+  };
+
+  /* =========================================================
+     3. ROUTE ELEVATION (新月橋 ⇄ 碧潭 6 大橋樑與越堤坡)
+     ========================================================= */
+  function smoothStep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function hill(km, a, peak, b, h) {
+    if (km <= a || km >= b) return 0;
+    if (km <= peak) return h * smoothStep((km - a) / (peak - a));
+    return h * (1 - smoothStep((km - peak) / (b - peak)));
+  }
+  function getElevationPx(km) {
+    return hill(km, 4.4, 5.6, 6.9, 52) +      // 華江越堤引道
+           hill(km, 12.2, 13.8, 15.3, 66) +   // 中正/永福越堤坡
+           hill(km, 18.0, 19.6, 21.0, 74) +   // 陽光橋往碧潭上坡
+           hill(km, 26.2, 27.9, 29.5, 68) +   // 返程秀朗橋越堤坡
+           hill(km, 33.2, 34.8, 36.4, 58) +   // 江子翠河濱長坡
+           hill(km, 38.6, 40.2, 41.5, 72);    // 終點新月橋大引道
+  }
+  function getSlope(km) {
+    const d = 0.05;
+    return (getElevationPx(km + d) - getElevationPx(km - d)) / (2 * d * PX_PER_KM);
+  }
+  function getLocationLabel(km) {
+    if (km < 3.5) return '🌙 新月橋出發・大漢溪';
+    if (km < 10.5) return '🌅 華江河濱・破曉日出';
+    if (km < 17.5) return '☀️ 永和綠寶石・秀朗橋';
+    if (km < 22.8) return '🌉 陽光橋・碧潭吊橋折返';
+    if (km < 30.5) return '🌤️ 新店溪返程・陽光運動公園';
+    if (km < 37.5) return '🔥 豔陽河濱・江子翠濕地';
+    return '🏁 衝回新月橋終點！';
+  }
+  // Heat index increases smoothly after sunrise (~15K+)
+  function getHeatLevel(km) {
+    if (km < 14) return 0;
+    return Math.min(1, (km - 14) / 18); // 0 -> 1 from 14K to 32K
+  }
+  function getClockOfDay(gameSec) {
+    const totalMin = 5 * 60 + Math.floor(gameSec / 60); // 05:00 AM start
+    const hh = Math.floor(totalMin / 60) % 24;
+    const mm = totalMin % 60;
+    return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+  }
+
+  /* =========================================================
+     4. ZERO-CROPPING Q-VERSION CHIBI RENDERER
+        (Supports 7 Exact Photo Outfits + Sandals + Big Da-Hong!)
+     ========================================================= */
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawChibiCharacter(ctx, runnerData, opts = {}) {
+    const {
+      x = 0, y = 0, scale = 1, phase = 0, speedRatio = 0.7,
+      lean = 0.05, facing = 1, view = 'side', expr = 'smile',
+      bib = '', nameBadge = null, badgeColor = 'rgba(15,23,42,0.88)',
+      speechBubble = null, isSpectator = false, wave = false, holdBoard = null,
+      showShadow = true, showAura = false, tired = false, pose = false, walking = false
+    } = opts;
+
+    const style = runnerData.style || runnerData;
+    const isFront = view === 'front' || pose;
+    const isKid = style.age === 'kid';
+    const isSenior = style.age === 'senior';
+    const isFemale = style.gender === 'F';
+    const s = scale * (isKid ? 0.78 : (style.tall ? 1.18 : 1));
+    const blink = !pose && Math.sin(phase * 0.23 + (bib ? bib.length * 1.9 : 2)) > 0.968;
+    const swing = pose ? 0 : ((isSpectator || isFront) ? Math.sin(phase) * 0.12 : Math.sin(phase) * (walking ? 0.24 : (0.40 + speedRatio * 0.42)));
+    const bounce = pose ? 0 : (isFront ? Math.abs(Math.sin(phase)) * 2.2 : (isSpectator ? Math.abs(Math.sin(phase * 0.9)) * 2.6 : Math.abs(Math.sin(phase * 2)) * (walking ? 1.2 : 3)));
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (showShadow) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 2 * s, (style.chubby ? 32 : 25) * s, 6 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (showAura) {
+      const ag = ctx.createRadialGradient(0, -64 * s, 8 * s, 0, -64 * s, 64 * s);
+      ag.addColorStop(0, 'rgba(254, 240, 138, 0.62)');
+      ag.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, -64 * s, 64 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.scale((isFront ? 1 : facing) * s, s);
+    ctx.translate(0, -bounce);
+    ctx.rotate(isFront || isSpectator || walking ? 0 : lean);
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const ink = '#1e293b';
+    const skin = style.skin || '#f1c29b';
+    const skinHi = style.skinHi || 'rgba(255,255,255,0.24)';
+    const shirt = style.shirtColor || '#f8fafc';
+    const shorts = style.shortsColor || '#1e293b';
+
+    function drawLeg(angle, isBack, sideOffset) {
+      ctx.save();
+      ctx.translate(sideOffset, -28);
+      ctx.rotate(isFront ? angle * 0.35 : angle);
+      ctx.fillStyle = style.tights ? shorts : skin;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.6;
+      const legW = style.chubby ? 14 : (style.muscular ? 13 : 11.5);
+      rr(ctx, -legW / 2, -1, legW, 16, 5);
+      ctx.fill(); ctx.stroke();
+
+      // Calf + sock
+      ctx.translate(0, 13);
+      ctx.rotate(isFront || isSpectator || pose ? 0 : Math.max(0, -angle * 0.32) + 0.06);
+      ctx.fillStyle = skin;
+      rr(ctx, -5, -1, 10, 12, 4);
+      ctx.fill(); ctx.stroke();
+
+      if (style.sandals) {
+        // 老羅 ICONIC YELLOW FLIP-FLOPS (黃色拖鞋) + bare toes!
+        ctx.translate(0, 10);
+        // Bare foot
+        ctx.fillStyle = skin;
+        rr(ctx, -5.5, -1, isFront ? 14 : 16.5, 4.5, 2.5);
+        ctx.fill(); ctx.stroke();
+        // Thick bright yellow sandal sole
+        ctx.fillStyle = style.sandals;
+        ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        rr(ctx, -6.5, 2, isFront ? 16 : 19, 3.8, 1.8);
+        ctx.fill(); ctx.stroke();
+        // Yellow Y-strap across toes
+        ctx.strokeStyle = '#eab308'; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-2, 2.5); ctx.lineTo(3, -1); ctx.lineTo(8, 2.5);
+        ctx.stroke();
+      } else {
+        if (style.socksColor) {
+          ctx.fillStyle = style.socksColor;
+          rr(ctx, -5.2, 4.5, 10.4, 6.5, 2);
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.translate(0, 10);
+        ctx.fillStyle = style.shoeColor || '#0ea5e9';
+        ctx.beginPath();
+        ctx.moveTo(-6, -1);
+        ctx.lineTo(isFront ? 8.5 : 11.5, -0.5);
+        ctx.quadraticCurveTo(isFront ? 11.5 : 14.5, 2.5, isFront ? 9 : 11.5, 5.5);
+        ctx.lineTo(-6.5, 5.5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-5.5, 2.8, isFront ? 14 : 16, 2);
+        ctx.strokeStyle = style.shoeStripe || '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-1, 0.2); ctx.lineTo(6, 2.6); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawArm(angle, isFrontArm) {
+      const armOffset = style.chubby ? 21 : (style.muscular ? 17 : 14.5);
+      ctx.save();
+      ctx.translate(isFrontArm ? armOffset : -armOffset, -57);
+      if (pose) {
+        // Happy photo pose: raise right hand high in V-sign!
+        ctx.rotate(isFrontArm ? -2.35 : 0.45);
+      } else if (isSpectator && wave && isFrontArm) {
+        ctx.rotate(-2.1 + Math.sin(phase * 1.8) * 0.32);
+      } else if (isFront) {
+        ctx.rotate(isFrontArm ? -0.32 + angle : 0.32 - angle);
+      } else {
+        ctx.rotate(angle);
+      }
+      const armW = style.muscular ? 11 : (style.chubby ? 11 : 9);
+      ctx.fillStyle = (style.shortSleeve || style.longSleeve) ? shirt : skin;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 2.5;
+      rr(ctx, -armW / 2, -1, armW, 15, 4.2);
+      ctx.fill(); ctx.stroke();
+
+      ctx.translate(0, 12);
+      ctx.rotate(pose ? 0 : (isFront ? (isFrontArm ? -0.45 : 0.45) : (isSpectator ? -0.35 : (walking ? -0.25 : -0.88))));
+      ctx.fillStyle = style.longSleeve ? shirt : skin;
+      rr(ctx, -4.2, -1, 8.4, 12, 3.8);
+      ctx.fill(); ctx.stroke();
+
+      if (style.watchColor && isFrontArm) {
+        ctx.fillStyle = style.watchColor;
+        ctx.fillRect(-4.5, 5, 9, 3.6);
+        ctx.beginPath(); ctx.arc(0, 6.8, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = style.watchBezel || '#94a3b8'; ctx.fill(); ctx.stroke();
+      }
+      // Hand
+      ctx.fillStyle = skin;
+      ctx.beginPath(); ctx.arc(0, 11.5, 4.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Handheld water bottle (老羅/有田/建志)
+      if (style.bottleColor && !isFrontArm && !pose) {
+        ctx.fillStyle = style.bottleColor; ctx.strokeStyle = ink; ctx.lineWidth = 1.6;
+        rr(ctx, -3.5, 7, 7, 11, 2.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(-2, 5, 4, 2.5);
+      }
+      ctx.restore();
+    }
+
+    // Back limbs
+    if (!isFront) {
+      drawArm(-swing * 0.85, false);
+      drawLeg(-swing, true, -3.5);
+    } else {
+      drawLeg(-swing * 0.6, true, style.chubby ? -9 : -7.5);
+      drawLeg(swing * 0.6, false, style.chubby ? 9 : 7.5);
+    }
+
+    // Ponytail
+    if (isFemale && style.ponytail) {
+      ctx.save();
+      ctx.translate(isFront ? 19 : -20, -92);
+      ctx.rotate(isFront ? 0.35 : (Math.sin(phase) * 0.2 + 0.14));
+      ctx.fillStyle = style.hairColor || '#3b0764';
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(isFront ? 16 : -18, 6, isFront ? 12 : -14, 26);
+      ctx.quadraticCurveTo(isFront ? 3 : -3, 16, 0, 4);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = style.scrunchie || '#fb7185';
+      ctx.beginPath(); ctx.arc(0, 2, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Torso
+    ctx.save();
+    const torsoW = style.chubby ? 42 : (style.broad ? 36 : (style.muscular ? 33 : 29));
+    ctx.fillStyle = shirt; ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+    rr(ctx, -torsoW / 2, -62, torsoW, 34, style.chubby ? 14 : 8.5);
+    ctx.fill(); ctx.stroke();
+
+    // Outfit special accents matching photos!
+    if (style.shirtBottomBlue) {
+      // 老康 2026 Taipei orange-to-blue shirt bottom
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(-torsoW / 2 + 2, -41, torsoW - 4, 10);
+    }
+    if (style.blueStraps) {
+      // 簡老師 royal blue singlet straps
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(-torsoW / 2 + 1, -61, 7, 13);
+      ctx.fillRect(torsoW / 2 - 8, -61, 7, 13);
+    }
+    if (style.navySidePanels) {
+      // 有田 neon lime with navy collar & sides
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-torsoW / 2 + 1, -56, 4.5, 25);
+      ctx.fillRect(torsoW / 2 - 5.5, -56, 4.5, 25);
+      ctx.beginPath(); ctx.moveTo(-7, -61); ctx.lineTo(0, -54); ctx.lineTo(7, -61); ctx.closePath(); ctx.fill();
+    }
+    if (style.chestText) {
+      ctx.fillStyle = style.role === 'jian' ? '#1e3a8a' : '#ffffff';
+      ctx.font = 'bold 6.2px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(style.chestText, 0, -49);
+    }
+
+    // Hydration Vest (才哥 black/cyan, 東旭 sky-blue/neon)
+    if (style.vestColor) {
+      ctx.fillStyle = style.vestColor; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      rr(ctx, -14, -61.5, 8, 25, 3); ctx.fill(); ctx.stroke();
+      rr(ctx, 6, -61.5, 8, 25, 3); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = style.vestTrim || '#fde047'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -59); ctx.lineTo(-10, -38);
+      ctx.moveTo(10, -59); ctx.lineTo(10, -38);
+      ctx.moveTo(-6, -50); ctx.lineTo(6, -50);
+      ctx.moveTo(-6, -43); ctx.lineTo(6, -43);
+      ctx.stroke();
+    }
+
+    // Skirt or Shorts
+    if (style.skirt) {
+      ctx.fillStyle = shorts; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-14, -34); ctx.lineTo(14, -34); ctx.lineTo(19, -21); ctx.lineTo(-19, -21);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = shorts; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      rr(ctx, -torsoW / 2, -35, torsoW, 12, 4);
+      ctx.fill(); ctx.stroke();
+      if (style.shortsSideRed) {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-torsoW / 2 + 1, -33, 3, 9);
+        ctx.fillRect(torsoW / 2 - 4, -33, 3, 9);
+      }
+    }
+    if (style.belt) {
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-torsoW / 2, -36, torsoW, 4);
+    }
+    if (style.hangingCup) {
+      // 簡老師 hanging collapsible cup on hip
+      ctx.fillStyle = '#bae6fd'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(torsoW / 2 + 2, -28, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Bib number
+    if (bib) {
+      ctx.save();
+      ctx.translate(0, -39);
+      ctx.fillStyle = style.role === 'laokang' ? '#38bdf8' : '#fff';
+      ctx.strokeStyle = ink; ctx.lineWidth = 1.4;
+      rr(ctx, -11, -6.8, 22, 13.6, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = style.role === 'jian' || style.role === 'dongxu' ? '#38bdf8' : '#1d4ed8';
+      ctx.fillRect(-10, -6, 20, 3.2);
+      ctx.fillStyle = style.role === 'laokang' ? '#fff' : '#0f172a';
+      ctx.font = 'bold 6.4px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(bib, 0, 2.2);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (!isFront) {
+      drawLeg(swing, false, 3.5);
+      drawArm(swing * 0.85, true);
+    } else {
+      drawArm(-swing * 0.3, false);
+      drawArm(swing * 0.3, true);
+    }
+
+    // Da-Hong DSLR Camera held in front!
+    if (style.camera) {
+      ctx.save();
+      ctx.translate(10, -54);
+      ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.6;
+      rr(ctx, -11, -7, 22, 14, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#334155';
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, Math.PI * 2); ctx.fill();
+      // Flash box on top
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-4, -11, 8, 4);
+      ctx.restore();
+    }
+
+    // ===== HEAD (center y = -88, radius 26) =====
+    ctx.save();
+    ctx.translate(0, -88);
+    const headRx = style.chubby ? 28.5 : 26;
+
+    // Ears
+    ctx.fillStyle = skin; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(-headRx, 2, 5.6, 0, Math.PI * 2);
+    ctx.arc(headRx, 2, 5.6, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Head shape
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, headRx, 24.5, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Highlight & cheeks
+    ctx.fillStyle = skinHi;
+    ctx.beginPath(); ctx.ellipse(-6, -9, 11, 5.5, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isFemale ? 'rgba(251,113,133,0.48)' : 'rgba(244,63,94,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(-13, 8, 5.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(13, 8, 5.2, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair / Visor / Caps
+    const hair = style.hairColor || '#1e293b';
+    if (style.bob) {
+      ctx.fillStyle = hair; ctx.strokeStyle = ink; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(-22, 4, 9, 0, Math.PI * 2); ctx.arc(22, 4, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (style.perm) {
+      ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      for (let i = -20; i <= 20; i += 10) { ctx.beginPath(); ctx.arc(i, -19, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    } else if (!style.capColor) {
+      ctx.fillStyle = (isSenior && !style.hairColor) ? '#e2e8f0' : hair;
+      ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, -8, headRx - 1, Math.PI * 1.04, Math.PI * 1.96);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (style.spiky) {
+        // 建志 spiky hair above open-top black visor!
+        ctx.beginPath();
+        ctx.moveTo(-16, -20); ctx.lineTo(-10, -34); ctx.lineTo(-3, -24);
+        ctx.lineTo(3, -35); ctx.lineTo(10, -24); ctx.lineTo(16, -32); ctx.lineTo(18, -20);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    if (style.capColor) {
+      ctx.fillStyle = style.capColor; ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(0, -7, headRx + 0.8, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.beginPath();
+      if (isFront) {
+        ctx.moveTo(-21, -10); ctx.quadraticCurveTo(0, -19, 21, -10); ctx.lineTo(16, -7); ctx.lineTo(-16, -7); ctx.closePath();
+      } else {
+        ctx.moveTo(18, -8.5); ctx.lineTo(36, -6.5); ctx.lineTo(23, -15); ctx.closePath();
+      }
+      ctx.fill(); ctx.stroke();
+
+      if (style.emblem) {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(isFront ? 0 : 4, -21, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      if (style.capLogoYellow) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(isFront ? -7 : 0, -23, 14, 4);
+      }
+      if (style.gogglesOnCap) {
+        // 才哥 cyan sunglasses perched up on yellow cap!
+        ctx.fillStyle = style.gogglesOnCap; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        rr(ctx, -14, -26, 12, 7.5, 3); ctx.fill(); ctx.stroke();
+        rr(ctx, 2, -26, 12, 7.5, 3); ctx.fill(); ctx.stroke();
+      }
+    } else if (style.visor) {
+      ctx.fillStyle = style.visor; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-24, -12); ctx.lineTo(isFront ? 24 : 32, -10); ctx.lineTo(isFront ? 22 : 25, -18); ctx.lineTo(-24, -17);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (style.headband) {
+      ctx.fillStyle = style.headband; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      ctx.fillRect(-25, -17, 50, 7); ctx.strokeRect(-25, -17, 50, 7);
+    }
+
+    // Eyes & Eyewear
+    const exL = isFront ? -9.5 : -6;
+    const exR = isFront ? 9.5 : 11;
+    if (style.sunglasses) {
+      const sg = ctx.createLinearGradient(-15, -5, 18, 6);
+      sg.addColorStop(0, '#059669'); sg.addColorStop(0.5, '#06b6d4'); sg.addColorStop(1, '#3b82f6');
+      ctx.fillStyle = sg; ctx.strokeStyle = ink; ctx.lineWidth = 2.4;
+      rr(ctx, exL - 9, -6, 17, 10.5, 4); ctx.fill(); ctx.stroke();
+      rr(ctx, exR - 8, -6, 17, 10.5, 4); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(exL + 8, -2); ctx.lineTo(exR - 8, -2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(exL - 4, -3.5); ctx.lineTo(exL + 2, 2.5); ctx.moveTo(exR - 3, -3.5); ctx.lineTo(exR + 3, 2.5); ctx.stroke();
+    } else {
+      if (blink) {
+        ctx.strokeStyle = ink; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(exL - 4.5, 0.5); ctx.lineTo(exL + 4.5, 0.5); ctx.moveTo(exR - 4.5, 0.5); ctx.lineTo(exR + 4.5, 0.5); ctx.stroke();
+      } else {
+        for (const ex of [exL, exR]) {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.ellipse(ex, 0.5, 4.0, 5.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(ex + 1.3, -1.5, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.strokeStyle = isSenior ? '#64748b' : ink; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (expr === 'grit' || tired) {
+        ctx.moveTo(exL - 5, -9.5); ctx.lineTo(exL + 4.5, -7.2);
+        ctx.moveTo(exR - 4.5, -7.2); ctx.lineTo(exR + 5, -9.5);
+      } else {
+        ctx.moveTo(exL - 5, -8.2); ctx.lineTo(exL + 4.5, -9.2);
+        ctx.moveTo(exR - 4.5, -9.2); ctx.lineTo(exR + 5, -8.2);
+      }
+      ctx.stroke();
+
+      if (style.glasses) {
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.2;
+        ctx.fillStyle = 'rgba(224,242,254,0.22)';
+        rr(ctx, exL - 8.5, -6.2, 16, 11.8, 2.5); ctx.fill(); ctx.stroke();
+        rr(ctx, exR - 7.5, -6.2, 16, 11.8, 2.5); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exL + 7.5, -1); ctx.lineTo(exR - 7.5, -1); ctx.stroke();
+      }
+    }
+
+    // Mouth
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+    const mx = isFront ? 0 : 2.5;
+    if (pose) {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(mx, 8, 7.5, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (tired) {
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath(); ctx.ellipse(mx, 12, 4.8, 3.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (expr === 'grit') {
+      ctx.beginPath(); ctx.moveTo(mx - 5, 11); ctx.lineTo(mx + 5, 11); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(mx, 8.8, 6.0, 0.14 * Math.PI, 0.86 * Math.PI); ctx.stroke();
+    }
+
+    if (tired) {
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-25, -6); ctx.quadraticCurveTo(-30, 3, -25, 5); ctx.quadraticCurveTo(-20, 3, -25, -6); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore(); // head
+
+    if (holdBoard) {
+      ctx.save();
+      ctx.translate(28, -70);
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = ink; ctx.lineWidth = 2.2;
+      rr(ctx, -23, -15, 46, 22, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(holdBoard, 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Overhead name badge (gameplay only)
+    if (nameBadge) {
+      ctx.save();
+      ctx.font = 'bold 10px sans-serif';
+      const tw = ctx.measureText(nameBadge).width;
+      const bw = tw + 10;
+      const by = y - (isKid ? 104 : (style.tall ? 156 : 134)) * scale;
+      ctx.fillStyle = badgeColor;
+      rr(ctx, x - bw / 2, by - 9, bw, 16, 8);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(nameBadge, x, by + 2.5);
+      ctx.restore();
+    }
+
+    // Speech bubble
+    if (speechBubble) {
+      ctx.save();
+      ctx.font = 'bold 10px sans-serif';
+      const tw = ctx.measureText(speechBubble).width;
+      const bw = tw + 12;
+      const by = y - (style.tall ? 178 : 156) * scale;
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6;
+      rr(ctx, x - bw / 2, by - 10, bw, 18, 9);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+      ctx.fillText(speechBubble, x, by + 2.5);
+      ctx.restore();
+    }
+  }
+
+  /* =========================================================
+     5. GUARANTEED ZERO-CROPPING fitDrawChibi() & 8-CARD MENU
+        (ONLY 極速 & 耐力 displayed! All other traits hidden!)
+     ========================================================= */
+  function fitDrawChibi(ctx, width, height, runnerData, opts = {}) {
+    const scale = Math.min((height * 0.76) / CHIBI_BOUNDS.h, (width * 0.78) / CHIBI_BOUNDS.w);
+    const groundY = height * 0.87;
+    drawChibiCharacter(ctx, runnerData, {
+      x: width * 0.5,
+      y: groundY,
+      scale,
+      view: 'front',
+      showShadow: true,
+      bib: runnerData.bib || '',
+      ...opts
+    });
+  }
+
+  const previewCanvases = {};
+  function renderPortraitBox(canvasEl, runnerData, phase, withSky = true) {
+    if (!canvasEl) return;
+    try {
+      const rect = canvasEl.getBoundingClientRect();
+      if (rect.width < 6 || rect.height < 6) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(rect.width * dpr), ph = Math.round(rect.height * dpr);
+      if (canvasEl.width !== pw || canvasEl.height !== ph) {
+        canvasEl.width = pw; canvasEl.height = ph;
+      }
+      const c = canvasEl.getContext('2d');
+      if (!c) return;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, rect.width, rect.height);
+
+      if (withSky) {
+        // Dawn sunrise sky backdrop for 光華慢跑社 portraits
+        const sky = c.createLinearGradient(0, 0, 0, rect.height);
+        sky.addColorStop(0, '#1e3a8a');
+        sky.addColorStop(0.55, '#fb923c');
+        sky.addColorStop(0.84, '#fde68a');
+        sky.addColorStop(1, '#fde68a');
+        c.fillStyle = sky; c.fillRect(0, 0, rect.width, rect.height);
+        // Rising morning sun
+        c.fillStyle = 'rgba(254, 240, 138, 0.88)';
+        c.beginPath(); c.arc(rect.width * 0.78, rect.height * 0.62, rect.width * 0.14, 0, Math.PI * 2); c.fill();
+        // Subtle Crescent Bridge arch silhouette
+        c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, rect.height * 0.82);
+        c.quadraticCurveTo(rect.width * 0.28, rect.height * 0.44, rect.width * 0.56, rect.height * 0.82);
+        c.stroke();
+        // River path ground
+        const gy = rect.height * 0.87;
+        c.fillStyle = '#475569'; c.fillRect(0, gy - 2, rect.width, rect.height - gy + 2);
+        c.fillStyle = '#22c55e'; c.fillRect(0, gy - 2, rect.width, 3);
+      }
+
+      fitDrawChibi(c, rect.width, rect.height, runnerData, { phase, view: 'front' });
+    } catch (e) {}
+  }
+
+  function buildCharSelectionUI() {
+    const grid = document.getElementById('char-grid');
+    grid.innerHTML = '';
+    RUNNERS.forEach(r => {
+      const card = document.createElement('div');
+      card.className = `char-card ${r.id === selectedId ? 'selected' : ''}`;
+      card.dataset.id = r.id;
+
+      const headerHtml = r.isCustom
+        ? `<div class="custom-name-row">
+             <input type="text" class="custom-name-input" id="custom-name-input" maxlength="8" value="${r.name}" placeholder="玩家填寫" />
+             <button type="button" class="mini-reroll-btn" id="btn-reroll-custom" title="重骰隨機屬性">🎲</button>
+           </div>`
+        : `<div class="char-header">
+             <span class="char-name">${r.name}</span>
+           </div>`;
+
+      // STRICTLY ONLY TWO ATTRIBUTES: 極速 & 耐力 (耐力不顯示數值，其餘特性隱藏)
+      card.innerHTML = `
+        <canvas class="char-preview"></canvas>
+        ${headerHtml}
+        <div class="char-bars">
+          <div class="mini-stat-row">
+            <span class="lbl">極速</span>
+            <div class="mini-stat-track"><div class="mini-stat-fill" id="bar-spd-${r.id}" style="width:${r.speedBar}%;background:#38bdf8"></div></div>
+            <span class="val" id="val-spd-${r.id}">${formatPace(r.maxPaceSec)}</span>
+          </div>
+          <div class="mini-stat-row">
+            <span class="lbl">耐力</span>
+            <div class="mini-stat-track"><div class="mini-stat-fill" id="bar-end-${r.id}" style="width:${r.enduranceBar}%;background:#22c55e"></div></div>
+            <span class="val" id="val-end-${r.id}"></span>
+          </div>
+        </div>
+      `;
+
+      card.addEventListener('click', () => {
+        unlockAudio(); SFX.select();
+        selectedId = r.id;
+        document.querySelectorAll('.char-card').forEach(el => el.classList.toggle('selected', el.dataset.id === selectedId));
+      });
+      grid.appendChild(card);
+      previewCanvases[r.id] = card.querySelector('canvas');
+    });
+
+    // Wire custom runner name input & reroll button
+    const nameInput = document.getElementById('custom-name-input');
+    const customRunner = RUNNERS.find(r => r.id === 'custom');
+    nameInput.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectedId = 'custom';
+      document.querySelectorAll('.char-card').forEach(el => el.classList.toggle('selected', el.dataset.id === selectedId));
+    });
+    nameInput.addEventListener('focus', () => {
+      if (nameInput.value === '玩家填寫') nameInput.select();
+    });
+    nameInput.addEventListener('input', () => {
+      const v = nameInput.value.trim();
+      customRunner.name = v || '玩家填寫';
+      customRunner.short = customRunner.name.charAt(0);
+    });
+    document.getElementById('btn-reroll-custom').addEventListener('click', (e) => {
+      e.stopPropagation();
+      unlockAudio(); SFX.select();
+      selectedId = 'custom';
+      document.querySelectorAll('.char-card').forEach(el => el.classList.toggle('selected', el.dataset.id === selectedId));
+      randomizeCustomRunner();
+      document.getElementById('bar-spd-custom').style.width = `${customRunner.speedBar}%`;
+      document.getElementById('val-spd-custom').textContent = formatPace(customRunner.maxPaceSec);
+      document.getElementById('bar-end-custom').style.width = `${customRunner.enduranceBar}%`;
+    });
+  }
+
+  /* =========================================================
+     6. SIMULATION STATE, HIDDEN TRAIT MECHANICS & DA-HONG PHOTO
+     ========================================================= */
+  let state = 'title';
+  let runner = {
+    km: 0, speedKmh: 9.5, yOff: 0, vy: 0, grounded: true,
+    stamina: 100, water: 100, saltBuff: 0, stridePhase: 0,
+    stumbleTimer: 0, stepAccum: 0, heartTimer: 0,
+    photoTimer: 0, photoFlashed: false, autoChatTimer: 0,
+    chattingWith: null, admiring: null, peakPaceSec: 999,
+    luckFactor: 1.0, walkingNow: false
+  };
+  let stats = {
+    gameSec: 0, realSec: 0,
+    stationsVisited: 0, totalStationRealSec: 0,
+    friendsChatted: 0, prettyInteracted: 0, passersDone: 0,
+    photosTaken: 0, stars: 0, dodged: 0, lastMilestone: 0
+  };
+
+  let aiRacers = [];
+  let stations = [], dahongSpots = [], crowdRunners = [], spectators = [], obstacles = [], stars = [];
+  let floatingTexts = [], confetti = [];
+  let activeStation = null, stationRealSec = 0, stationGameSec = 0;
+  let currentContext = null, camElev = 0, shakeTimer = 0, rubHeat = 0, uiPhase = 0;
+  let lastToastAt = -10, lastOvertakeAt = {};
+
+  function randRange(a, b) { return a + Math.random() * (b - a); }
+
+  function createAIRacer(profile) {
+    const formFactor = randRange(0.94, 1.08);
+    // 簡老師耐力看運氣 (luckFactor: 0.65 bad luck ~ 1.32 great luck!)
+    const luckFactor = profile.luckyEndurance ? randRange(0.64, 1.32) : 1.0;
+    return {
+      profile,
+      km: randRange(0.0, 0.05),
+      speedKmh: (3600 / profile.maxPaceSec) * formFactor * 0.9,
+      paceSec: profile.maxPaceSec / formFactor,
+      peakPaceSec: profile.maxPaceSec,
+      stamina: 100,
+      formFactor,
+      luckFactor,
+      state: 'steady',
+      stateTimer: randRange(3, 8),
+      driftSeed: Math.random() * 100,
+      lastStationKm: 0,
+      passedPhotoIdx: -1,
+      photosTaken: 0,
+      waterStops: 0,
+      finishSec: null,
+      chatted: false,
+      phase: Math.random() * 6,
+      highlights: [],
+      speechText: null,
+      speechTimer: 0,
+      posing: false,
+      walking: false
+    };
+  }
+
+  function stepAIRacer(ai, dt, gameSec, isSimulatingEnd = false) {
+    if (ai.finishSec !== null) return;
+    const p = ai.profile;
+    const ts = getTimeScale();
+    const dGameSec = dt * ts;
+    const slope = getSlope(ai.km);
+    const isUp = slope > 0.012, isDown = slope < -0.012;
+    const heat = getHeatLevel(ai.km);
+
+    if (ai.speechTimer > 0) ai.speechTimer -= dt;
+    else ai.speechText = null;
+
+    // 1. MANDATORY STOP AT 大洪 (Everyone MUST stop to take a photo!)
+    for (let i = 0; i < DAHONG_SPOTS_KM.length; i++) {
+      const spotKm = DAHONG_SPOTS_KM[i];
+      if (i > ai.passedPhotoIdx && ai.km >= spotKm - 0.04) {
+        ai.passedPhotoIdx = i;
+        ai.state = 'photo_stop';
+        ai.stateTimer = 2.6;
+        ai.posing = true;
+        ai.photosTaken++;
+        ai.stamina = Math.min(100, ai.stamina + 6);
+        ai.speechText = '大洪拍一張 YA！';
+        ai.speechTimer = 2.8;
+        if (!isSimulatingEnd && Math.abs(ai.km - runner.km) < 0.8) {
+          pushToast(`📸 ${p.name}停下來讓大洪拍帥照！`, '#fde047', 2.5);
+        }
+        break;
+      }
+    }
+
+    // 2. 4K Aid Station stop
+    const nextSt = Math.floor(ai.km / 4) * 4;
+    if (ai.state !== 'photo_stop' && nextSt >= 4 && nextSt <= 40 && nextSt > ai.lastStationKm && ai.km >= nextSt) {
+      ai.lastStationKm = nextSt;
+      const stopProb = ai.stamina < 60 ? 0.85 : 0.62;
+      if (Math.random() < stopProb) {
+        ai.state = 'water_stop';
+        ai.stateTimer = randRange(2.2, 6.5);
+        ai.waterStops++;
+        ai.stamina = Math.min(100, ai.stamina + 20);
+        ai.speechText = '補水降溫～';
+        ai.speechTimer = 2.6;
+      }
+    }
+
+    ai.driftSeed += dt * 0.45;
+    const wave = Math.sin(ai.driftSeed) * 0.045;
+    ai.stateTimer -= dt;
+
+    if (ai.stateTimer <= 0) {
+      ai.posing = false;
+      const r = Math.random();
+      if (ai.state === 'photo_stop' || ai.state === 'water_stop') {
+        ai.state = 'steady'; ai.stateTimer = randRange(4, 9);
+      } else if (r < p.chattyProb) {
+        // 才哥 chats constantly along the entire route!
+        ai.state = 'chatting'; ai.stateTimer = randRange(5.0, 10.0);
+        ai.speechText = p.chatLines[Math.floor(Math.random() * p.chatLines.length)];
+        ai.speechTimer = 3.2;
+        if (!ai.highlights.includes('一路熱情聊天')) ai.highlights.push('一路熱情聊天');
+        if (!isSimulatingEnd && p.id === 'caige' && Math.abs(ai.km - runner.km) < 0.7) {
+          pushToast(`💬 才哥又遇到認識的停下來聊天了！`, '#fda4af', 4.5);
+        }
+      } else if (r < p.chattyProb + 0.14 && !p.walkSecondHalf) {
+        ai.state = 'surge'; ai.stateTimer = randRange(6, 12);
+        ai.speechText = p.sandals && isUp ? '拖鞋上坡開衝！' : '腳感不錯加速！';
+        ai.speechTimer = 2.6;
+      } else {
+        ai.state = 'steady'; ai.stateTimer = randRange(5, 10);
+      }
+    }
+
+    // Stamina drain with hidden traits (Heat, Hill, Luck, Late Fade)
+    if (ai.state !== 'photo_stop' && ai.state !== 'water_stop') {
+      const heatFactor = 1 + heat * 0.55 * p.heatPenaltyMult;
+      const hillDrain = isUp ? p.uphillMult : 0.9;
+      const lateMult = ai.km > p.lateFadeKm ? p.lateFadePower : 1.0;
+      const luckDrain = 1 / ai.luckFactor;
+      ai.stamina = Math.max(8, ai.stamina - dt * 0.44 * p.drainMult * heatFactor * hillDrain * lateMult * luckDrain);
+    }
+
+    // Compute current pace (sec/km)
+    ai.walking = false;
+    let pace = (p.maxPaceSec / ai.formFactor) * (1 + wave);
+
+    if (isUp) {
+      pace /= p.uphillSpeedFactor;
+      if (p.sandals && !ai.highlights.includes('穿拖鞋上坡神勇')) {
+        ai.highlights.push('穿拖鞋上坡神勇');
+      }
+      if (p.id === 'jian' && !ai.highlights.includes('上坡吃力')) {
+        ai.highlights.push('上坡吃力');
+      }
+    } else if (isDown) {
+      pace *= 0.95;
+    }
+
+    // Heat slowdown after sunrise (老康 barely affected!)
+    pace *= (1 + heat * 0.14 * p.heatPenaltyMult);
+    if (p.id === 'laokang' && heat > 0.6 && !ai.highlights.includes('烈日下超耐熱')) {
+      ai.highlights.push('烈日下超耐熱');
+    }
+
+    // Late fade & 東旭 walking in second half
+    if (ai.km > p.lateFadeKm) {
+      const lateFrac = (ai.km - p.lateFadeKm) / (TOTAL_KM - p.lateFadeKm);
+      pace *= 1 + lateFrac * 0.22 * (p.lateFadePower - 0.85);
+      if (p.id === 'jianzhi' && lateFrac > 0.3 && !ai.highlights.includes('後段體能衰退')) {
+        ai.highlights.push('後段體能衰退');
+      }
+    }
+
+    if (p.walkSecondHalf && (ai.km > 22 || ai.stamina < 32)) {
+      const walkBlend = Math.min(1, Math.max(0, (ai.km - 21) / 10));
+      pace = pace * (1 - walkBlend * 0.55) + 620 * (walkBlend * 0.55); // up to ~10'20"/km walking!
+      if (pace > 470) {
+        ai.walking = true;
+        if (!ai.highlights.includes('後半段散步完賽')) ai.highlights.push('後半段散步完賽');
+        if (ai.speechTimer <= 0 && Math.random() < 0.02) {
+          ai.speechText = '後半段用走的慢慢晃～'; ai.speechTimer = 3.2;
+        }
+      }
+    } else if (ai.stamina < 25) {
+      pace *= 1.18;
+    }
+
+    if (ai.state === 'surge' && !ai.walking) pace *= 0.89;
+    else if (ai.state === 'chatting') pace = Math.max(pace * 1.25, 455); // drops pace while chatting
+
+    if (ai.state === 'photo_stop' || ai.state === 'water_stop') {
+      ai.speedKmh = 0;
+    } else {
+      pace = Math.max(215, Math.min(680, pace));
+      ai.paceSec = pace;
+      if (pace < ai.peakPaceSec) ai.peakPaceSec = pace;
+      ai.speedKmh = 3600 / pace;
+    }
+
+    const dKm = (ai.speedKmh / 3600) * dGameSec;
+    ai.km += dKm;
+    ai.phase += dt * (ai.speedKmh < 0.5 ? 0 : (ai.walking ? 4.2 : (3.6 + ai.speedKmh * 0.62)));
+
+    if (ai.km >= TOTAL_KM) {
+      ai.km = TOTAL_KM;
+      ai.finishSec = gameSec;
+    }
+  }
+
+  /* =========================================================
+     7. COURSE ENTITIES (Stations, Da-Hong, Crowd, Spectators)
+     ========================================================= */
+  function buildCourse() {
+    aiRacers = RUNNERS.filter(r => r.id !== selectedId).map(createAIRacer);
+    stations = []; dahongSpots = []; crowdRunners = []; spectators = []; obstacles = []; stars = [];
+    floatingTexts = []; confetti = []; lastOvertakeAt = {};
+
+    for (let k = 4; k <= 40; k += 4) stations.push({ km: k, visited: false });
+    DAHONG_SPOTS_KM.forEach((km, idx) => {
+      const labels = ['河濱晨曦機位', '碧潭吊橋折返合照', '豔陽河堤追焦點'];
+      dahongSpots.push({ km, snapped: false, label: labels[idx] });
+    });
+
+    const runnerTemplates = [
+      { kind: 'pretty', badge: '美女跑者 20s', badgeColor: 'rgba(219,39,119,0.9)', paceKmh: 10.5,
+        style: { gender:'F', age:'young', skin:'#f7d4bc', shirtColor:'#fb7185', shortsColor:'#1e293b', skirt:true, ponytail:true, scrunchie:'#fef08a', hairColor:'#451a03', visor:'#fbcfe8', shoeColor:'#f472b6', shoeStripe:'#fff', socksColor:'#fff' } },
+      { kind: 'woman_mid', badge: '晨跑姐姐 35s', badgeColor: 'rgba(124,58,237,0.88)', paceKmh: 9.8,
+        style: { gender:'F', age:'adult', skin:'#f2ccb2', shirtColor:'#2dd4bf', shortsColor:'#334155', bob:true, hairColor:'#1e1b4b', visor:'#fb7185', shoeColor:'#14b8a6', shoeStripe:'#fff' } },
+      { kind: 'grandma', badge: '河濱阿嬤 65+', badgeColor: 'rgba(217,119,6,0.9)', paceKmh: 8.6,
+        style: { gender:'F', age:'senior', skin:'#e8be9e', shirtColor:'#fde047', shortsColor:'#475569', perm:true, visor:'#fbcfe8', shoeColor:'#fb7185', shoeStripe:'#fff' } },
+      { kind: 'young_man', badge: '年輕跑友 20s', badgeColor: 'rgba(2,132,199,0.88)', paceKmh: 11.4,
+        style: { gender:'M', age:'young', skin:'#e5b593', shirtColor:'#38bdf8', shortsColor:'#0f172a', spiky:true, shoeColor:'#fb923c', shoeStripe:'#fff' } },
+      { kind: 'uncle', badge: '河濱大叔 50s', badgeColor: 'rgba(22,163,74,0.88)', paceKmh: 9.4,
+        style: { gender:'M', age:'middle', skin:'#d6a078', shirtColor:'#fb923c', broad:true, headband:'#fde047', shortsColor:'#1e293b', shoeColor:'#22c55e', shoeStripe:'#fde047' } },
+      { kind: 'grandpa', badge: '早起阿伯 65+', badgeColor: 'rgba(71,85,105,0.9)', paceKmh: 8.8,
+        style: { gender:'M', age:'senior', skin:'#cfa07d', shirtColor:'#f8fafc', shortsColor:'#1e293b', headband:'#38bdf8', glasses:true, shoeColor:'#64748b', shoeStripe:'#fff' } }
+    ];
+    for (let km = 1.1; km < 41.2; km += 1.45) {
+      if (DAHONG_SPOTS_KM.some(dk => Math.abs(dk - km) < 0.6)) continue;
+      const tpl = runnerTemplates[Math.floor(km * 3.7) % runnerTemplates.length];
+      crowdRunners.push({
+        ...tpl, km: +(km + Math.sin(km * 2.1) * 0.14).toFixed(2),
+        lane: (Math.floor(km * 5) % 2 === 0) ? -14 : 11,
+        interacted: false, caigeChatted: false, phase: Math.random() * 6
+      });
+    }
+
+    const boards = ['光華加油！', '早安衝呀！', '碧潭快到了！', '撐住！'];
+    const specTemplates = [
+      { kind: 'kid', badge: '小朋友擊掌', board: '擊掌!',
+        style: { gender:'M', age:'kid', skin:'#f7d4bc', shirtColor:'#38bdf8', shortsColor:'#1e3a8a', capColor:'#ef4444', shoeColor:'#fde047' } },
+      { kind: 'student', badge: '河濱加油團', board: '加油！',
+        style: { gender:'F', age:'young', skin:'#f5d0b5', shirtColor:'#f8fafc', shortsColor:'#1e293b', skirt:true, ponytail:true, hairColor:'#1e293b', shoeColor:'#f43f5e' } },
+      { kind: 'office', badge: '單車騎士', board: '帥爆了！',
+        style: { gender:'M', age:'adult', skin:'#e2b494', shirtColor:'#cbd5e1', shortsColor:'#334155', glasses:true, shoeColor:'#0f172a' } },
+      { kind: 'grandmaS', badge: '太極阿嬤', board: '撐住！',
+        style: { gender:'F', age:'senior', skin:'#e5ba9a', shirtColor:'#f472b6', shortsColor:'#334155', perm:true, shoeColor:'#94a3b8' } }
+    ];
+    for (let km = 0.8; km < 41.4; km += 1.35) {
+      if (DAHONG_SPOTS_KM.some(dk => Math.abs(dk - km) < 0.7)) continue;
+      const tpl = specTemplates[Math.floor(km * 4.3) % specTemplates.length];
+      spectators.push({
+        ...tpl, board: tpl.kind === 'kid' ? '擊掌!' : boards[Math.floor(km * 3) % boards.length],
+        km: +(km + Math.cos(km * 1.9) * 0.1).toFixed(2),
+        interacted: false, caigeChatted: false, phase: Math.random() * 6
+      });
+    }
+
+    const obsKinds = ['cup', 'puddle', 'cone'];
+    for (let km = 1.7; km < 41.0; km += 1.85) {
+      if (stations.some(st => Math.abs(st.km - km) < 0.45)) continue;
+      if (DAHONG_SPOTS_KM.some(dk => Math.abs(dk - km) < 0.55)) continue;
+      obstacles.push({ km: +km.toFixed(2), kind: obsKinds[Math.floor(km * 3) % 3], hit: false, dodged: false });
+      stars.push({ km: +km.toFixed(2), yOff: 74, collected: false });
+    }
+  }
+
+  /* =========================================================
+     8. INPUT, AUDIO & RESPONSIVE RESIZE
+     ========================================================= */
+  const input = { slow: false, rubPointerId: null, rubLastX: 0, rubEnergy: 0, lastKeySide: '' };
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const radarCanvas = document.getElementById('radar-canvas');
+  const radarCtx = radarCanvas.getContext('2d');
+  const elRubPad = document.getElementById('rub-pad');
+  const elRubHeat = document.getElementById('rub-heat-bar');
+  const elRubSpark = document.getElementById('rub-spark');
+  const elBtnAction = document.getElementById('btn-action');
+  const elStation = document.getElementById('station-overlay');
+
+  let viewW = 800, viewH = 400;
+  let resizeRaf = 0;
+  function resizeAll() {
+    try {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const stageParent = canvas && canvas.parentElement;
+      if (stageParent) {
+        const rect = stageParent.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          viewW = rect.width; viewH = rect.height;
+          canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+      const radarParent = radarCanvas && radarCanvas.parentElement;
+      if (radarParent) {
+        const rRect = radarParent.getBoundingClientRect();
+        if (rRect.width > 0 && rRect.height > 0) {
+          radarCanvas.width = Math.round(rRect.width * dpr); radarCanvas.height = Math.round(rRect.height * dpr);
+          radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+    } catch (e) {}
+  }
+  function scheduleResize() {
+    if (resizeRaf) cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      resizeAll();
+    });
+  }
+  window.addEventListener('resize', scheduleResize);
+  if (window.ResizeObserver) {
+    const stageWrap = document.getElementById('stage-wrap');
+    if (stageWrap) new ResizeObserver(scheduleResize).observe(stageWrap);
+  }
+
+  function addRubImpulse(amount, cx, cy) {
+    unlockAudio();
+    if (state !== 'running' || runner.photoTimer > 0) return;
+    input.rubEnergy = Math.min(1.65, input.rubEnergy + amount);
+    rubHeat = Math.min(1, rubHeat + amount * 0.6);
+    elRubPad.classList.add('active');
+    if (cx != null && cy != null) {
+      const r = elRubPad.getBoundingClientRect();
+      elRubSpark.style.left = (cx - r.left) + 'px';
+      elRubSpark.style.top = (cy - r.top) + 'px';
+      elRubSpark.style.opacity = '1';
+    }
+  }
+  elRubPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    try { elRubPad.setPointerCapture(e.pointerId); } catch (_) {}
+    input.rubPointerId = e.pointerId; input.rubLastX = e.clientX;
+    addRubImpulse(0.32, e.clientX, e.clientY);
+  });
+  elRubPad.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== input.rubPointerId) return;
+    const dx = Math.abs(e.clientX - input.rubLastX);
+    if (dx > 2) { input.rubLastX = e.clientX; addRubImpulse(Math.min(0.45, dx * 0.012), e.clientX, e.clientY); }
+  });
+  const stopRub = (e) => {
+    if (e.pointerId === input.rubPointerId) {
+      input.rubPointerId = null; elRubPad.classList.remove('active'); elRubSpark.style.opacity = '0';
+    }
+  };
+  elRubPad.addEventListener('pointerup', stopRub);
+  elRubPad.addEventListener('pointercancel', stopRub);
+
+  function triggerJump() {
+    unlockAudio();
+    if (state !== 'running' || runner.photoTimer > 0) return;
+    if (runner.grounded) { runner.vy = 480; runner.grounded = false; SFX.jump(); }
+  }
+  const btnJump = document.getElementById('btn-jump');
+  btnJump.addEventListener('pointerdown', (e) => { e.preventDefault(); btnJump.classList.add('pressed'); triggerJump(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => btnJump.addEventListener(ev, () => btnJump.classList.remove('pressed')));
+
+  const btnSlow = document.getElementById('btn-slow');
+  btnSlow.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); input.slow = true; btnSlow.classList.add('pressed'); });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => btnSlow.addEventListener(ev, () => { input.slow = false; btnSlow.classList.remove('pressed'); }));
+
+  elBtnAction.addEventListener('pointerdown', (e) => { e.preventDefault(); unlockAudio(); triggerContextAction(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ' || k === 'arrowup' || k === 'w') { e.preventDefault(); triggerJump(); }
+    else if (k === 'arrowdown' || k === 's') input.slow = true;
+    else if (k === 'a' || k === 'arrowleft') { if (input.lastKeySide !== 'L') { input.lastKeySide = 'L'; addRubImpulse(0.34); } }
+    else if (k === 'd' || k === 'arrowright') { if (input.lastKeySide !== 'R') { input.lastKeySide = 'R'; addRubImpulse(0.34); } }
+    else if (k === 'e' || k === 'enter') { if (state === 'running') triggerContextAction(); else if (state === 'station') leaveStation(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowdown' || k === 's') input.slow = false;
+  });
+
+  function toggleSound() {
+    unlockAudio(); soundOn = !soundOn;
+    const ic = soundOn ? '🔊' : '🔇';
+    document.getElementById('btn-sound').textContent = ic;
+    document.getElementById('btn-sound-title').textContent = ic;
+  }
+  document.getElementById('btn-sound').addEventListener('click', toggleSound);
+  document.getElementById('btn-sound-title').addEventListener('click', toggleSound);
+
+  const elPause = document.getElementById('pause-overlay');
+  let stateBeforePause = 'running';
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    unlockAudio();
+    if (state === 'running' || state === 'station') {
+      stateBeforePause = state; state = 'paused';
+      elPause.classList.remove('hidden');
+    } else if (state === 'paused') {
+      state = stateBeforePause; elPause.classList.add('hidden');
+    }
+  });
+  document.getElementById('btn-resume').addEventListener('click', () => {
+    if (state !== 'paused') return;
+    state = stateBeforePause; elPause.classList.add('hidden');
+  });
+  document.getElementById('btn-pause-restart').addEventListener('click', () => {
+    elPause.classList.add('hidden'); startGame();
+  });
+  document.getElementById('btn-pause-menu').addEventListener('click', () => {
+    state = 'title'; elPause.classList.add('hidden'); elStation.classList.remove('show');
+    document.getElementById('photo-banner').classList.remove('show');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+  document.getElementById('btn-switch').addEventListener('click', () => {
+    state = 'title'; elPause.classList.add('hidden'); elStation.classList.remove('show');
+    document.getElementById('photo-banner').classList.remove('show');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected'); currentMode = btn.dataset.mode;
+    });
+  });
+  document.getElementById('btn-start').addEventListener('click', () => { unlockAudio(); startGame(); });
+  document.getElementById('btn-replay').addEventListener('click', () => { unlockAudio(); startGame(); });
+  document.getElementById('btn-reselect').addEventListener('click', () => {
+    state = 'title';
+    document.getElementById('result-overlay').classList.add('hidden');
+    document.getElementById('title-overlay').classList.remove('hidden');
+  });
+
+  document.getElementById('st-sports').addEventListener('click', () => takeSnack(38, 16, '💧 冰水降溫 +16體能 +38水'));
+  document.getElementById('st-banana').addEventListener('click', () => takeSnack(8, 32, '🍌 +32體能！'));
+  document.getElementById('st-salt').addEventListener('click', () => { runner.saltBuff = 45; takeSnack(12, 22, '🧂 +22體能 抗熱抗抽筋！'); });
+  document.getElementById('st-go').addEventListener('click', leaveStation);
+
+  let shareSummaryText = '';
+  document.getElementById('btn-copy').addEventListener('click', () => {
+    const el = document.createElement('textarea');
+    el.value = shareSummaryText;
+    document.body.appendChild(el); el.select();
+    try {
+      document.execCommand('copy');
+      document.getElementById('copy-toast').textContent = '✅ 已複製戰績！快貼到光華慢跑社群組分享！';
+    } catch (e) {
+      document.getElementById('copy-toast').textContent = '請手動複製戰績';
+    }
+    document.body.removeChild(el);
+  });
+
+  /* =========================================================
+     9. GAME FLOW, PHOTO FLASH & FINISH CERTIFICATE
+     ========================================================= */
+  function pushToast(text, borderColor = '#a3e635', minGap = 2.2) {
+    if (stats.realSec - lastToastAt < minGap) return;
+    lastToastAt = stats.realSec;
+    const stack = document.getElementById('toast-stack');
+    const div = document.createElement('div');
+    div.className = 'toast-pill';
+    div.style.borderColor = borderColor;
+    div.textContent = text;
+    stack.appendChild(div);
+    if (stack.children.length > 3) stack.removeChild(stack.firstChild);
+    setTimeout(() => { if (div.parentNode) div.parentNode.removeChild(div); }, 3200);
+  }
+  function triggerPhotoFlash() {
+    const fl = document.getElementById('photo-flash');
+    fl.style.opacity = '0.92';
+    setTimeout(() => { fl.style.opacity = '0'; }, 140);
+  }
+  function spawnFloat(text, km, yOff, color = '#fff') {
+    floatingTexts.push({ text, km, yOff, color, life: 1.5, maxLife: 1.5 });
+  }
+
+  function startGame() {
+    // Sync custom runner name before starting
+    const nameInput = document.getElementById('custom-name-input');
+    if (nameInput) {
+      const c = RUNNERS.find(r => r.id === 'custom');
+      c.name = nameInput.value.trim() || '玩家填寫';
+      c.short = c.name.charAt(0);
+    }
+
+    const p = getSelectedRunner();
+    buildCourse();
+    const luckFactor = p.luckyEndurance ? randRange(0.66, 1.32) : 1.0;
+
+    runner = {
+      km: 0, speedKmh: p.maxKmh * 0.72, yOff: 0, vy: 0, grounded: true,
+      stamina: 100, water: 100, saltBuff: 0, stridePhase: 0,
+      stumbleTimer: 0, stepAccum: 0, heartTimer: 0,
+      photoTimer: 0, photoFlashed: false, autoChatTimer: 0,
+      chattingWith: null, admiring: null, peakPaceSec: p.maxPaceSec,
+      luckFactor, walkingNow: false
+    };
+    stats = {
+      gameSec: 0, realSec: 0,
+      stationsVisited: 0, totalStationRealSec: 0,
+      friendsChatted: 0, prettyInteracted: 0, passersDone: 0,
+      photosTaken: 0, stars: 0, dodged: 0, lastMilestone: 0
+    };
+    lastToastAt = -10;
+    document.getElementById('toast-stack').innerHTML = '';
+    document.getElementById('copy-toast').textContent = '';
+    document.getElementById('photo-banner').classList.remove('show');
+    document.getElementById('hud-name').textContent = p.name;
+    document.getElementById('rub-sub').textContent = `最快 ${formatPace(p.maxPaceSec)}/km • 新月橋⇄碧潭 42K`;
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('result-overlay').classList.add('hidden');
+    elStation.classList.remove('show');
+    state = 'running';
+    camElev = getElevationPx(0);
+    resizeAll();
+    pushToast(`🌅 清晨 05:00 新月橋開跑！遇見大洪記得停下來拍照！`, '#fde047', 0);
+    SFX.cheer();
+  }
+
+  function enterStation(st) {
+    state = 'station'; activeStation = st; st.visited = true;
+    stationRealSec = 0; stationGameSec = 0; stats.stationsVisited++;
+    runner.speedKmh = 0;
+    document.getElementById('st-title').textContent = `🥤 ${st.km}K 河濱補給站`;
+    elStation.classList.add('show'); SFX.gulp();
+  }
+  function leaveStation() {
+    if (state !== 'station') return;
+    elStation.classList.remove('show');
+    stats.totalStationRealSec += stationRealSec;
+    activeStation = null; state = 'running'; runner.speedKmh = 8.2;
+    pushToast('🏃 補滿出發繼續跑！', '#a3e635', 0);
+  }
+  function takeSnack(wa, st, msg) {
+    unlockAudio();
+    runner.water = Math.min(100, runner.water + wa);
+    runner.stamina = Math.min(100, runner.stamina + st);
+    SFX.gulp();
+    spawnFloat(msg, runner.km, 108, '#7dd3fc');
+  }
+
+  function triggerContextAction() {
+    if (!currentContext || state !== 'running' || runner.photoTimer > 0) return;
+    const { type, target } = currentContext;
+    if (type === 'aid') enterStation(target);
+    else if (type === 'friend') {
+      runner.chattingWith = target;
+      if (!target.chatted) { target.chatted = true; stats.friendsChatted++; }
+      const line = target.profile.chatLines[Math.floor(Math.random() * target.profile.chatLines.length)];
+      SFX.cheer(); spawnFloat(`「${line}」`, target.km, 118, '#fde047');
+    } else if (type === 'pretty') {
+      runner.admiring = target;
+      if (!target.interacted) { target.interacted = true; stats.prettyInteracted++; }
+      SFX.pretty(); spawnFloat('♥ 晨跑女神配速好穩～', target.km, 114, '#f9a8d4');
+    } else if (type === 'spec') {
+      if (!target.interacted) {
+        target.interacted = true; stats.passersDone++;
+        runner.stamina = Math.min(100, runner.stamina + 6);
+        SFX.clap();
+        spawnFloat(target.kind === 'kid' ? '✋ 擊掌加油！+6體能' : `「${target.board}」+6體能`, target.km, 106, '#67e8f9');
+      }
+    }
+  }
+
+  function finishRace(success) {
+    state = success ? 'finished' : 'cutoff';
+    elStation.classList.remove('show');
+    document.getElementById('photo-banner').classList.remove('show');
+    if (success) {
+      SFX.finish();
+      for (let i = 0; i < 85; i++) {
+        confetti.push({
+          x: Math.random() * viewW, y: -20 - Math.random() * 120,
+          vx: (Math.random() - 0.5) * 160, vy: 110 + Math.random() * 160,
+          color: ['#a3e635','#38bdf8','#fbbf24','#fb7185','#fff'][i % 5],
+          size: 5 + Math.random() * 6, rot: Math.random() * Math.PI
+        });
+      }
+    } else { SFX.cutoff(); }
+
+    // Forward-simulate remaining AI runners
+    const ts = getTimeScale();
+    for (const ai of aiRacers) {
+      let simSec = stats.gameSec;
+      let guard = 0;
+      while (ai.finishSec === null && simSec < CUTOFF_GAME_SEC && guard < 5000) {
+        guard++;
+        simSec += 0.5 * ts;
+        stepAIRacer(ai, 0.5, simSec, true);
+      }
+      if (ai.finishSec === null) ai.finishSec = CUTOFF_GAME_SEC;
+    }
+
+    const p = getSelectedRunner();
+    const myFinishSec = success ? stats.gameSec : CUTOFF_GAME_SEC;
+    const avgPaceSec = stats.gameSec / Math.max(0.1, runner.km);
+
+    let medal = '光華完賽勇者';
+    if (!success) medal = '下次再戰';
+    else if (myFinishSec < 11400) medal = '🏆 河濱神速破 3:10';
+    else if (myFinishSec < 12600) medal = '🥇 破 3:30 高手';
+    else if (myFinishSec < 14400) medal = '🥈 Sub-4 達人';
+    else if (myFinishSec < 16800) medal = '🥉 穩健晨跑達人';
+
+    const myStory = p.sandals ? '穿拖鞋征服新月橋⇄碧潭！'
+      : (p.id === 'laokang' ? '烈日下超耐熱穩輸出！'
+      : (p.id === 'caige' ? '邊跑邊聊好開心！'
+      : (p.id === 'dongxu' ? '後半段漫步也要完賽！'
+      : (p.id === 'jian' ? (runner.luckFactor > 1.05 ? '今日耐力運氣大爆發！' : '平路穩健撐過上坡！') : '順利跑回新月橋！'))));
+
+    const rows = [{
+      isMe: true, name: p.name, age: p.age, sec: myFinishSec, pace: avgPaceSec,
+      photos: stats.photosTaken, story: myStory
+    }];
+    aiRacers.forEach(ai => {
+      let story = ai.highlights.slice(0, 2).join('・');
+      if (!story) {
+        story = ai.profile.luckyEndurance
+          ? (ai.luckFactor > 1.05 ? '今日耐力運氣超旺！' : '穩穩完賽')
+          : '穩健完成 42.195K';
+      }
+      rows.push({
+        isMe: false, name: ai.profile.name, age: ai.profile.age,
+        sec: ai.finishSec, pace: ai.finishSec / TOTAL_KM,
+        photos: ai.photosTaken, story
+      });
+    });
+    rows.sort((a, b) => a.sec - b.sec);
+
+    const myRank = rows.findIndex(r => r.isMe) + 1;
+    document.getElementById('res-stamp').textContent = success ? '光華慢跑社 • 新月橋⇄碧潭 完賽證明' : '時間屆滿紀錄';
+    document.getElementById('res-heading').textContent = success ? '🏅 恭喜跑回新月橋 42.195K！' : `距離新月橋終點還差 ${(TOTAL_KM - runner.km).toFixed(2)}K`;
+    document.getElementById('res-runner-name').textContent = p.name;
+    document.getElementById('res-runner-sub').textContent = p.isCustom ? '光華慢跑社 • 玩家自訂' : '光華慢跑社 • 社團成員';
+    document.getElementById('res-medal').textContent = medal;
+    document.getElementById('res-coach').textContent = `本場第 ${myRank} 名 / 8人 • ${MODES[currentMode].label}`;
+    document.getElementById('res-clock').textContent = formatClock(myFinishSec);
+    document.getElementById('res-pace').textContent = `${formatPace(avgPaceSec)} / ${formatPace(runner.peakPaceSec)}`;
+    document.getElementById('res-mode-stam').textContent = `${MODES[currentMode].label} / ${Math.round(runner.stamina)}%`;
+    document.getElementById('res-extras').textContent = `${stats.photosTaken}張 / ${stats.stationsVisited}站 / ${stats.stars}★`;
+
+    const medals = ['🥇','🥈','🥉','4','5','6','7','8'];
+    document.getElementById('club-tbody').innerHTML = rows.map((r, i) => `
+      <tr class="${r.isMe ? 'me' : ''}">
+        <td class="mono">${medals[i] || (i + 1)}</td>
+        <td style="white-space:nowrap">${r.name}${r.isMe ? ' (你)' : ''}</td>
+        <td class="mono">${formatClock(r.sec)}</td>
+        <td class="mono">${formatPace(r.pace)}</td>
+        <td class="mono">📸${r.photos}</td>
+        <td style="font-size:10px;color:#cbd5e1">${r.story}</td>
+      </tr>
+    `).join('');
+
+    shareSummaryText = [
+      `🌅 光華慢跑社：新月橋 ⇄ 碧潭 42.195K`,
+      `我選【${p.name}】跑出 ${formatClock(myFinishSec)}（均速 ${formatPace(avgPaceSec)}）獲得第 ${myRank} 名 / 8人！`,
+      `大洪拍照 ${stats.photosTaken} 張｜補給 ${stats.stationsVisited} 站`,
+      ...rows.map((r, i) => `${medals[i] || (i + 1)} ${r.name}: ${formatClock(r.sec)} (${formatPace(r.pace)}) - ${r.story}`),
+      `\n（構想與規劃：陳建志｜程式設計：Gemini）`
+    ].join('\n');
+
+    document.getElementById('result-overlay').classList.remove('hidden');
+    requestAnimationFrame(() => renderPortraitBox(document.getElementById('res-avatar'), p, 0, true));
+  }
+
+  /* =========================================================
+     10. MAIN SIMULATION LOOP
+     ========================================================= */
+  function update(dt) {
+    uiPhase += dt * 8.0;
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    for (const c of confetti) {
+      c.x += c.vx * dt; c.y += c.vy * dt; c.rot += dt * 4;
+      if (c.y > viewH + 20) c.y = -20;
+    }
+
+    if (state === 'title') {
+      RUNNERS.forEach(r => renderPortraitBox(previewCanvases[r.id], r, uiPhase * 0.6, true));
+      return;
+    }
+
+    const p = getSelectedRunner();
+    const ts = getTimeScale();
+
+    if (state === 'station') {
+      stats.realSec += dt; stats.gameSec += dt * ts;
+      stationRealSec += dt; stationGameSec += dt * ts;
+      runner.stamina = Math.min(100, runner.stamina + 4.8 * dt);
+      for (const ai of aiRacers) stepAIRacer(ai, dt, stats.gameSec);
+      document.getElementById('st-timer').textContent = `停站 ${formatShort(stationRealSec)} (+${formatClock(stationGameSec)})`;
+      if (stats.gameSec >= CUTOFF_GAME_SEC) finishRace(false);
+      updateHUD(p);
+      return;
+    }
+    if (state !== 'running') {
+      if (state === 'finished' || state === 'cutoff') {
+        renderPortraitBox(document.getElementById('res-avatar'), p, uiPhase * 0.6, true);
+      }
+      return;
+    }
+
+    stats.realSec += dt; stats.gameSec += dt * ts;
+    if (runner.saltBuff > 0) runner.saltBuff -= dt;
+    if (runner.autoChatTimer > 0) runner.autoChatTimer = Math.max(0, runner.autoChatTimer - dt);
+    input.rubEnergy = Math.max(0, input.rubEnergy - dt * 1.12);
+    rubHeat = Math.max(0, rubHeat - dt * 0.8);
+    elRubHeat.style.width = `${Math.round(rubHeat * 100)}%`;
+
+    // MANDATORY STOP FOR 大洪 PHOTO!
+    for (const spot of dahongSpots) {
+      if (!spot.snapped && Math.abs(spot.km - runner.km) < 0.065) {
+        spot.snapped = true;
+        runner.photoTimer = 2.6;
+        runner.photoFlashed = false;
+        runner.speedKmh = 0;
+        runner.yOff = 0; runner.vy = 0; runner.grounded = true;
+        stats.photosTaken++;
+        document.getElementById('photo-banner-sub').textContent = `${spot.label} • 微笑比 YA 看大洪鏡頭！`;
+        document.getElementById('photo-banner').classList.add('show');
+        pushToast(`📸 遇到大洪了！全員停下來拍張帥照！`, '#fde047', 0);
+        break;
+      }
+    }
+
+    if (runner.photoTimer > 0) {
+      runner.photoTimer -= dt;
+      runner.speedKmh = 0;
+      if (runner.photoTimer <= 1.25 && !runner.photoFlashed) {
+        runner.photoFlashed = true;
+        triggerPhotoFlash();
+        SFX.shutter();
+        runner.stamina = Math.min(100, runner.stamina + 5);
+        document.getElementById('photo-banner-sub').textContent = '📸 喀擦！大洪：「水啦！超帥！」(+5體能)';
+        spawnFloat('📸 喀擦！帥爆了！', runner.km, 118, '#fde047');
+      }
+      if (runner.photoTimer <= 0) {
+        runner.photoTimer = 0;
+        document.getElementById('photo-banner').classList.remove('show');
+        runner.speedKmh = p.maxKmh * 0.65;
+      }
+      for (const ai of aiRacers) stepAIRacer(ai, dt, stats.gameSec);
+      updateHUD(p);
+      return;
+    }
+
+    const slope = getSlope(runner.km);
+    const isUp = slope > 0.012, isDown = slope < -0.012;
+    const heat = getHeatLevel(runner.km);
+
+    document.getElementById('loc-pill').textContent = getLocationLabel(runner.km);
+    const elSlope = document.getElementById('slope-pill');
+    if (isUp) {
+      elSlope.textContent = `▲ 上坡 +${Math.min(7, Math.round(slope * 100))}%`;
+      elSlope.style.borderColor = '#fb7185'; elSlope.style.color = '#fecdd3';
+    } else if (isDown) {
+      elSlope.textContent = `▼ 下坡 ${Math.max(-7, Math.round(slope * 100))}%`;
+      elSlope.style.borderColor = '#a3e635'; elSlope.style.color = '#d9f99d';
+    } else {
+      elSlope.textContent = '平路 0%';
+      elSlope.style.borderColor = 'rgba(255,255,255,0.35)'; elSlope.style.color = '#e2e8f0';
+    }
+
+    // Player top speed calculation with all hidden traits!
+    let maxAllowed = isDown ? p.downMaxKmh : (isUp ? p.maxKmh * p.uphillSpeedFactor : p.maxKmh);
+    // Heat effect (老康 barely affected!)
+    maxAllowed *= 1 / (1 + heat * 0.10 * p.heatPenaltyMult);
+    // Late fade effect (建志 / 東旭)
+    if (runner.km > p.lateFadeKm) {
+      const lateFrac = (runner.km - p.lateFadeKm) / (TOTAL_KM - p.lateFadeKm);
+      maxAllowed /= (1 + lateFrac * 0.24 * (p.lateFadePower - 0.85));
+    }
+
+    // 東旭 second-half walking mechanic!
+    runner.walkingNow = false;
+    if (p.walkSecondHalf && (runner.km > 22.5 || runner.stamina < 28)) {
+      const walkBlend = Math.min(1, Math.max(0, (runner.km - 21) / 11));
+      const walkCap = 6.2; // ~9'40"/km brisk walk
+      maxAllowed = maxAllowed * (1 - walkBlend * 0.58) + walkCap * (walkBlend * 0.58);
+      if (maxAllowed < 7.6) runner.walkingNow = true;
+    }
+
+    // 才哥 auto-chatting slowdown when passing runners/spectators!
+    if (p.id === 'caige') {
+      for (const cr of crowdRunners) {
+        if (!cr.caigeChatted && Math.abs(cr.km - runner.km) < 0.08) {
+          cr.caigeChatted = true;
+          runner.autoChatTimer = 2.6;
+          runner.stamina = Math.min(100, runner.stamina + 2);
+          SFX.cheer();
+          spawnFloat(`「${p.chatLines[Math.floor(Math.random() * p.chatLines.length)]}」`, runner.km, 114, '#fde047');
+          break;
+        }
+      }
+      for (const sp of spectators) {
+        if (!sp.caigeChatted && Math.abs(sp.km - runner.km) < 0.07) {
+          sp.caigeChatted = true;
+          runner.autoChatTimer = 2.2;
+          spawnFloat('「早安捏～慢慢跑！」', runner.km, 112, '#fde047');
+          break;
+        }
+      }
+    }
+
+    const baseCruise = Math.min(maxAllowed * 0.72, runner.walkingNow ? 5.6 : 7.8);
+    let targetKmh = baseCruise;
+    if (input.rubEnergy > 0.04) {
+      targetKmh = baseCruise + Math.min(1, input.rubEnergy * 0.94) * Math.max(0.5, maxAllowed - baseCruise);
+    }
+    if (input.slow) targetKmh = Math.min(targetKmh, 7.6);
+    if (runner.autoChatTimer > 0) targetKmh = Math.min(targetKmh, 7.5);
+    if (runner.stumbleTimer > 0) { runner.stumbleTimer -= dt; targetKmh = Math.min(targetKmh, 6.5); }
+    if (runner.stamina < 22) targetKmh *= 0.84;
+
+    if (runner.chattingWith) {
+      if (Math.abs(runner.km - runner.chattingWith.km) > 0.48 || input.rubEnergy > 1.25) runner.chattingWith = null;
+      else { targetKmh = Math.max(7.8, runner.chattingWith.speedKmh); runner.stamina = Math.min(100, runner.stamina + 3.0 * dt); }
+    }
+    if (runner.admiring) {
+      if (Math.abs(runner.km - runner.admiring.km) > 0.52 || input.rubEnergy > 1.25) runner.admiring = null;
+      else {
+        targetKmh = runner.admiring.paceKmh;
+        runner.heartTimer += dt;
+        if (runner.heartTimer > 0.55) { runner.heartTimer = 0; spawnFloat('♥', runner.km, 108, '#fb7185'); }
+      }
+    }
+
+    runner.speedKmh += (targetKmh - runner.speedKmh) * Math.min(1, dt * 6.5);
+    if (runner.speedKmh > 1.0) {
+      const curPace = 3600 / runner.speedKmh;
+      if (curPace < runner.peakPaceSec) runner.peakPaceSec = curPace;
+      if (curPace > 470) runner.walkingNow = true;
+    }
+
+    const prevPlayerKm = runner.km;
+    const dKm = (runner.speedKmh / 3600) * dt * ts;
+    runner.km += dKm;
+
+    // Step all 7 AI clubmates & live overtake toasts
+    for (const ai of aiRacers) {
+      const prevAiKm = ai.km;
+      stepAIRacer(ai, dt, stats.gameSec);
+      const now = stats.realSec;
+      const cd = lastOvertakeAt[ai.profile.id] || -10;
+      if (prevPlayerKm < prevAiKm && runner.km >= ai.km && now - cd > 3.5) {
+        lastOvertakeAt[ai.profile.id] = now;
+        SFX.whoosh();
+        pushToast(`🎉 你超越了 ${ai.profile.name}！`, '#a3e635', 1.8);
+      } else if (prevPlayerKm > prevAiKm && runner.km <= ai.km && now - cd > 3.5) {
+        lastOvertakeAt[ai.profile.id] = now;
+        SFX.whoosh();
+        pushToast(`🚀 ${ai.profile.name}從身旁刷卡過去！`, '#fb923c', 1.8);
+      }
+    }
+
+    for (const cr of crowdRunners) {
+      if (Math.abs(cr.km - runner.km) < 2.2) {
+        cr.km += (cr.paceKmh / 3600) * dt * ts * 0.55;
+        cr.phase += dt * (3.5 + cr.paceKmh * 0.55);
+      }
+    }
+
+    // Stamina & Water drain (integrating Heat, Slope, Late Fade, Luck)
+    const saltMult = runner.saltBuff > 0 ? 0.70 : 1.0;
+    const heatDrain = 1 + heat * 0.55 * p.heatPenaltyMult;
+    const paceFactor = Math.pow(Math.max(0.5, runner.speedKmh / (p.maxKmh * 0.88)), 1.4);
+    const slopeFactor = isUp ? p.uphillMult * 1.32 : (isDown ? 0.62 : 1.0);
+    const lateDrain = runner.km > p.lateFadeKm ? p.lateFadePower : 1.0;
+    const thirstFactor = runner.water < 35 ? 1.55 : 1.0;
+    runner.water = Math.max(0, runner.water - dKm * 4.6 * (1 + heat * 0.45 * p.heatPenaltyMult));
+    runner.stamina = Math.max(0, runner.stamina - dKm * 1.55 * p.drainMult * paceFactor * slopeFactor * heatDrain * lateDrain * thirstFactor * saltMult / runner.luckFactor);
+
+    const elAlert = document.getElementById('alert-badge');
+    if (runner.walkingNow) { elAlert.style.display = 'block'; elAlert.textContent = '🚶 體能見底！改用走路前進中'; }
+    else if (runner.stamina < 28) { elAlert.style.display = 'block'; elAlert.textContent = '⚠️ 體能下滑! 快進水站補給'; }
+    else if (runner.water < 35) { elAlert.style.display = 'block'; elAlert.textContent = '💧 太陽好大口渴了! 快補水'; }
+    else { elAlert.style.display = 'none'; }
+
+    if (!runner.grounded) {
+      runner.vy -= 1350 * dt; runner.yOff += runner.vy * dt;
+      if (runner.yOff <= 0) { runner.yOff = 0; runner.vy = 0; runner.grounded = true; }
+    }
+    const strideFreq = runner.walkingNow ? 4.4 : (4.4 + (runner.speedKmh / Math.max(8, p.maxKmh)) * 9.5);
+    runner.stridePhase += dt * strideFreq;
+    if (runner.grounded) {
+      runner.stepAccum += dt * strideFreq;
+      if (runner.stepAccum > Math.PI) { runner.stepAccum -= Math.PI; SFX.step(p.sandals); }
+    }
+    camElev += (getElevationPx(runner.km) - camElev) * Math.min(1, dt * 6);
+
+    for (const ob of obstacles) {
+      if (ob.hit || ob.dodged) continue;
+      if (Math.abs(ob.km - runner.km) < 0.032) {
+        if (runner.yOff < 22) {
+          ob.hit = true; runner.stumbleTimer = 0.45;
+          runner.stamina = Math.max(0, runner.stamina - 2.5);
+          shakeTimer = 0.16; SFX.stumble();
+          spawnFloat('哎呀！-2.5體能', runner.km, 82, '#fb7185');
+        } else { ob.dodged = true; stats.dodged++; }
+      }
+    }
+    for (const s of stars) {
+      if (s.collected) continue;
+      if (Math.abs(s.km - runner.km) < 0.05 && Math.abs(runner.yOff - s.yOff) < 46) {
+        s.collected = true; stats.stars++;
+        runner.stamina = Math.min(100, runner.stamina + 3);
+        SFX.star(); spawnFloat('★ +3體能', s.km, s.yOff + 14, '#fde047');
+      }
+    }
+
+    for (const m of [8, 15, 21.1, 30, 38]) {
+      if (runner.km >= m && stats.lastMilestone < m) {
+        stats.lastMilestone = m; SFX.cheer();
+        if (m === 8) pushToast('🌅 太陽升起來了！金色晨光灑落河面！', '#fde047', 0);
+        else if (m === 21.1) pushToast('🔄 抵達 21.1K 碧潭吊橋折返點！原路衝回新月橋！', '#38bdf8', 0);
+        else if (m === 30) pushToast('☀️ 30K 氣溫升溫中，注意補水降溫！', '#fb923c', 0);
+        else pushToast(`🚩 通過 ${m}K 里程標！`, '#a3e635', 0);
+      }
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const f = floatingTexts[i]; f.life -= dt; f.yOff += 28 * dt;
+      if (f.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    detectContext();
+    if (runner.km >= TOTAL_KM) { runner.km = TOTAL_KM; finishRace(true); }
+    else if (stats.gameSec >= CUTOFF_GAME_SEC) finishRace(false);
+    updateHUD(p);
+  }
+
+  function detectContext() {
+    currentContext = null;
+    for (const st of stations) {
+      if (!st.visited && Math.abs(st.km - runner.km) < 0.28) {
+        currentContext = { type: 'aid', target: st, label: `🥤 補給站 (${st.km}K)`, cls: 'ready-aid' }; break;
+      }
+    }
+    if (!currentContext) {
+      for (const ai of aiRacers) {
+        if (Math.abs(ai.km - runner.km) < 0.28) {
+          currentContext = { type: 'friend', target: ai, label: `💬 和${ai.profile.name}加油聊天`, cls: 'ready-friend' }; break;
+        }
+      }
+    }
+    if (!currentContext) {
+      for (const cr of crowdRunners) {
+        if (cr.kind === 'pretty' && Math.abs(cr.km - runner.km) < 0.28) {
+          currentContext = { type: 'pretty', target: cr, label: '😍 關注晨跑美女', cls: 'ready-pretty' }; break;
+        }
+      }
+    }
+    if (!currentContext) {
+      for (const sp of spectators) {
+        if (!sp.interacted && Math.abs(sp.km - runner.km) < 0.24) {
+          currentContext = { type: 'spec', target: sp, label: `✋ ${sp.badge}`, cls: 'ready-passer' }; break;
+        }
+      }
+    }
+    if (currentContext) {
+      elBtnAction.textContent = currentContext.label;
+      elBtnAction.className = `ready ${currentContext.cls}`;
+    } else {
+      elBtnAction.textContent = '附近無互動目標';
+      elBtnAction.className = '';
+    }
+  }
+
+  function updateHUD(p) {
+    const paceSec = runner.speedKmh > 0.5 ? 3600 / runner.speedKmh : 0;
+    const elPace = document.getElementById('hud-pace');
+    elPace.textContent = runner.photoTimer > 0 ? '📸拍照' : (paceSec > 0 ? formatPace(paceSec) : '停站');
+    elPace.style.color = runner.walkingNow ? '#fb7185' : (paceSec > 0 && paceSec <= 280 ? '#fde047' : '#38bdf8');
+    document.getElementById('hud-dist').textContent = `${runner.km.toFixed(2)}`;
+    document.getElementById('hud-clock').textContent = formatClock(stats.gameSec);
+
+    const tempC = Math.round(22 + getHeatLevel(runner.km) * 10);
+    const skyIcon = runner.km < 6 ? '🌙' : (runner.km < 14 ? '🌅' : '☀️');
+    document.getElementById('hud-timeofday').textContent = `${skyIcon} ${getClockOfDay(stats.gameSec)} • ${tempC}°C`;
+
+    const stPct = Math.round(runner.stamina);
+    const barSt = document.getElementById('bar-stamina');
+    barSt.style.width = `${stPct}%`; barSt.classList.toggle('low', stPct < 28);
+    document.getElementById('pct-stamina').textContent = `${stPct}%`;
+    document.getElementById('bar-water').style.width = `${Math.round(runner.water)}%`;
+    document.getElementById('pct-water').textContent = `${Math.round(runner.water)}%`;
+    document.getElementById('hud-mood').textContent = `📸${stats.photosTaken} ★${stats.stars}`;
+
+    renderPortraitBox(document.getElementById('hud-avatar'), p, runner.stridePhase * 0.5, false);
+
+    // 8-Runner Live Standings Strip
+    const order = [{ isMe: true, name: p.name, km: runner.km, icon: runner.photoTimer > 0 ? '📸' : (runner.walkingNow ? '🚶' : ''), accent: '#a3e635' }];
+    aiRacers.forEach(ai => {
+      const ic = ai.state === 'photo_stop' ? '📸' : (ai.walking ? '🚶' : (ai.state === 'chatting' ? '💬' : (ai.state === 'water_stop' ? '💧' : '')));
+      order.push({ isMe: false, name: ai.profile.name, km: ai.km, icon: ic, accent: ai.profile.accent });
+    });
+    order.sort((a, b) => b.km - a.km);
+
+    document.getElementById('standings-strip').innerHTML = order.map((o, idx) => {
+      const gapM = Math.round((o.km - runner.km) * 1000);
+      const gapText = o.isMe ? '你' : (gapM >= 0 ? `+${gapM}m` : `${gapM}m`);
+      return `<div class="st-chip ${o.isMe ? 'me' : ''}">
+        <span class="st-chip-left"><span class="st-rank">${idx + 1}.</span><span style="color:${o.accent}">${o.name}</span>${o.icon}</span>
+        <span class="st-gap">${gapText}</span>
+      </div>`;
+    }).join('');
+  }
+
+  /* =========================================================
+     11. RENDER DAWN-TO-SUNRISE RIVERSIDE WORLD
+         (新月橋 → 河濱日出 → 陽光橋 → 碧潭吊橋折返 → 新月橋)
+     ========================================================= */
+  const worldX = (km) => viewW * 0.28 + (km - runner.km) * PX_PER_KM;
+  const roadY = (km) => viewH * 0.80 - (getElevationPx(km) - camElev);
+
+  function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n>>16)&255, (n>>8)&255, n&255]; }
+  function lerpCol(a, b, t) {
+    const ca = hexRgb(a), cb = hexRgb(b);
+    return `rgb(${Math.round(ca[0]+(cb[0]-ca[0])*t)},${Math.round(ca[1]+(cb[1]-ca[1])*t)},${Math.round(ca[2]+(cb[2]-ca[2])*t)})`;
+  }
+
+  function render() {
+    if (viewW < 10 || viewH < 10) return;
+    ctx.save();
+    if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4);
+
+    const km = runner.km;
+
+    // 1. Dynamic Dawn -> Sunrise -> Golden Morning -> Bright Sunny Sky!
+    let topC, botC;
+    if (km < 6) {
+      const t = km / 6;
+      topC = lerpCol('#0b1437', '#1e3a8a', t);
+      botC = lerpCol('#312e81', '#fb7185', t);
+    } else if (km < 14) {
+      const t = (km - 6) / 8;
+      topC = lerpCol('#1e3a8a', '#0284c7', t);
+      botC = lerpCol('#fb7185', '#fde68a', t);
+    } else if (km < 28) {
+      const t = (km - 14) / 14;
+      topC = lerpCol('#0284c7', '#0369a1', t);
+      botC = lerpCol('#fde68a', '#bae6fd', t);
+    } else {
+      const t = Math.min(1, (km - 28) / 14);
+      topC = lerpCol('#0369a1', '#0284c7', t);
+      botC = lerpCol('#bae6fd', '#fef08a', t);
+    }
+    const g = ctx.createLinearGradient(0, 0, 0, viewH);
+    g.addColorStop(0, topC); g.addColorStop(0.72, botC); g.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, viewW, viewH);
+
+    // Pre-dawn stars fading out by 7K
+    if (km < 7) {
+      ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - km / 7) * 0.85})`;
+      for (let i = 0; i < 24; i++) {
+        ctx.beginPath();
+        ctx.arc((i * 89 + 37) % viewW, (i * 43 + 14) % (viewH * 0.42), (i % 2) + 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Authentic Sunrise Orb rising above the river horizon!
+    const riseT = Math.min(1, Math.max(0, (km - 4.5) / 16));
+    const sunX = viewW * (0.76 - (km / TOTAL_KM) * 0.34);
+    const sunY = viewH * (0.70 - riseT * 0.50);
+    if (km >= 3.5) {
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 76);
+      sunGlow.addColorStop(0, km < 12 ? 'rgba(253, 186, 116, 0.96)' : 'rgba(254, 240, 138, 0.95)');
+      sunGlow.addColorStop(0.45, km < 12 ? 'rgba(251, 113, 133, 0.45)' : 'rgba(253, 224, 71, 0.35)');
+      sunGlow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 76, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = km < 11 ? '#fed7aa' : '#fef9c3';
+      ctx.beginPath(); ctx.arc(sunX, sunY, 24, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Distant mountain ridge (Hemei Mountain / Guanyinshan)
+    const riverY = viewH * 0.64;
+    ctx.fillStyle = km < 6 ? '#1e293b' : (km < 14 ? '#334155' : '#166534');
+    ctx.beginPath(); ctx.moveTo(0, riverY);
+    for (let x = 0; x <= viewW + 40; x += 40) {
+      const h = Math.sin(x * 0.008 + km * 0.55) * 24 + Math.cos(x * 0.017 + km * 0.25) * 14 + 34;
+      ctx.lineTo(x, riverY - h);
+    }
+    ctx.lineTo(viewW, riverY); ctx.closePath(); ctx.fill();
+
+    // Dahan / Xindian River Water Strip with shimmering sunrise reflection!
+    const rGrad = ctx.createLinearGradient(0, riverY, 0, viewH * 0.80);
+    rGrad.addColorStop(0, km < 6 ? '#1e3a8a' : (km < 13 ? '#ea580c' : '#0284c7'));
+    rGrad.addColorStop(1, km < 6 ? '#0f172a' : '#0369a1');
+    ctx.fillStyle = rGrad;
+    ctx.fillRect(0, riverY, viewW, viewH * 0.24);
+    ctx.fillStyle = km < 13 ? 'rgba(253,186,116,0.55)' : 'rgba(254,249,195,0.45)';
+    for (let i = 0; i < 10; i++) {
+      const rx = ((sunX - 45 + i * 16 + Math.sin(uiPhase + i) * 10) % viewW + viewW) % viewW;
+      ctx.fillRect(rx, riverY + 6 + (i % 4) * 8, 22 - (i % 3) * 5, 2.5);
+    }
+
+    // Iconic Route Landmarks!
+    if (km < 5.5) drawCrescentBridge(viewW * 0.55 - km * 90, riverY + 8, true);        // Start 新月橋 (glowing LED dawn)
+    if (km > 15 && km < 21.5) drawSunshineBridge(viewW * 0.78 - (km - 17.8) * 120, riverY + 6); // 陽光橋
+    if (km > 18.5 && km < 25.5) drawBitanBridge(viewW * 0.72 - (km - 21.1) * 115, riverY + 8);  // 21.1K 碧潭吊橋 + 天鵝船
+    if (km > 36.5) drawCrescentBridge(viewW * 0.78 - (km - 41.2) * 95, riverY + 8, false);      // Finish 新月橋 (sunny daylight)
+
+    // Riverside Bike/Running Path
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.moveTo(0, viewH);
+    for (let x = 0; x <= viewW + 20; x += 20) ctx.lineTo(x, roadY(runner.km + (x - viewW * 0.28) / PX_PER_KM));
+    ctx.lineTo(viewW, viewH); ctx.closePath(); ctx.fill();
+
+    // Lush Riverside Grass Border + Bike Lane Red/Green Stripe
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    for (let x = 0; x <= viewW + 20; x += 20) {
+      const y = roadY(runner.km + (x - viewW * 0.28) / PX_PER_KM);
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Start, Turnaround (21.1K 碧潭), and Finish Arches
+    if (km < 0.8) drawArch(worldX(0), roadY(0), 'START 光華慢跑社 • 新月橋', '#1d4ed8');
+    if (km > 20.3 && km < 22.0) drawArch(worldX(21.1), roadY(21.1), '🔄 21.1K 碧潭吊橋折返點', '#0f766e');
+    if (km > 40.8) drawArch(worldX(TOTAL_KM), roadY(TOTAL_KM), 'FINISH 新月橋 42.195K', '#dc2626');
+
+    // Spectators
+    for (const sp of spectators) {
+      if (Math.abs(sp.km - km) > 0.9) continue;
+      drawChibiCharacter(ctx, sp.style, {
+        x: worldX(sp.km), y: roadY(sp.km) - 16, scale: 0.48,
+        phase: uiPhase * 0.8 + sp.phase, isSpectator: true, wave: true,
+        holdBoard: sp.board, facing: -1, nameBadge: sp.badge
+      });
+    }
+
+    // Tall Chubby Photographer 大洪 (with glasses & DSLR camera!)
+    for (const spot of dahongSpots) {
+      if (Math.abs(spot.km - km) > 0.95) continue;
+      drawChibiCharacter(ctx, DAHONG_STYLE, {
+        x: worldX(spot.km), y: roadY(spot.km) - 10, scale: 0.62,
+        phase: uiPhase * 0.5, isSpectator: true, facing: -1,
+        nameBadge: '📸 攝影師大洪 (必停拍照!)',
+        badgeColor: 'rgba(217, 119, 6, 0.95)',
+        speechBubble: spot.snapped ? '拍好啦！讚！' : '來～停下來看鏡頭！'
+      });
+    }
+
+    // 4K Aid Stations
+    for (const st of stations) {
+      if (Math.abs(st.km - km) > 0.95) continue;
+      const sx = worldX(st.km), sy = roadY(st.km);
+      ctx.fillStyle = st.visited ? '#22c55e' : '#0284c7';
+      ctx.fillRect(sx - 56, sy - 78, 112, 22);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(sx - 50, sy - 56, 4, 56);
+      ctx.fillRect(sx + 46, sy - 56, 4, 56);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`🥤 ${st.km}K 河濱補給站`, sx, sy - 63);
+      ctx.textAlign = 'left';
+    }
+
+    // Back-lane NPC runners
+    for (const cr of crowdRunners) {
+      if (cr.lane < 0 && Math.abs(cr.km - km) < 0.95) {
+        drawChibiCharacter(ctx, cr.style, {
+          x: worldX(cr.km), y: roadY(cr.km) + cr.lane, scale: 0.52,
+          phase: cr.phase, speedRatio: 0.75, nameBadge: cr.badge, badgeColor: cr.badgeColor
+        });
+      }
+    }
+
+    // Obstacles & Stars
+    for (const ob of obstacles) {
+      if (Math.abs(ob.km - km) > 0.9) continue;
+      const ox = worldX(ob.km), oy = roadY(ob.km);
+      if (ob.kind === 'puddle') {
+        ctx.fillStyle = 'rgba(56,189,248,0.85)';
+        ctx.beginPath(); ctx.ellipse(ox, oy + 5, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (ob.kind === 'cone') {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath(); ctx.moveTo(ox - 9, oy + 4); ctx.lineTo(ox + 9, oy + 4); ctx.lineTo(ox, oy - 20); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.fillStyle = '#f1f5f9'; ctx.fillRect(ox - 6, oy - 9, 12, 12);
+      }
+    }
+    for (const s of stars) {
+      if (s.collected || Math.abs(s.km - km) > 0.9) continue;
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 21px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('★', worldX(s.km), roadY(s.km) - s.yOff + Math.sin(uiPhase * 0.7) * 4);
+      ctx.textAlign = 'left';
+    }
+
+    // Physical On-Track AI Clubmates (all 7!)
+    for (const ai of aiRacers) {
+      if (ai.km < km - 0.18 || ai.km > km + 0.34) continue;
+      const statusTxt = ai.state === 'photo_stop' ? '📸拍照中' : (ai.state === 'water_stop' ? '💧補水' : (ai.walking ? '🚶走路' : formatPace(ai.paceSec)));
+      drawChibiCharacter(ctx, ai.profile, {
+        x: worldX(ai.km), y: roadY(ai.km) - 2, scale: 0.61,
+        phase: ai.phase, speedRatio: ai.walking ? 0.25 : 0.9,
+        bib: ai.profile.bib,
+        nameBadge: `${ai.profile.name} ${statusTxt}`,
+        badgeColor: ai.profile.accent,
+        speechBubble: ai.speechText,
+        pose: ai.posing,
+        walking: ai.walking,
+        showAura: ai.state === 'surge',
+        tired: ai.walking || ai.stamina < 28
+      });
+    }
+
+    // Player Chibi Character
+    const p = getSelectedRunner();
+    const curPace = runner.speedKmh > 0.5 ? 3600 / runner.speedKmh : 999;
+    drawChibiCharacter(ctx, p, {
+      x: viewW * 0.28, y: roadY(runner.km) - runner.yOff, scale: 0.68,
+      phase: runner.stridePhase, speedRatio: runner.walkingNow ? 0.25 : (runner.speedKmh / Math.max(8, p.maxKmh)),
+      lean: runner.walkingNow ? 0 : (runner.speedKmh > 11.5 ? 0.13 : 0.05),
+      bib: p.bib,
+      pose: runner.photoTimer > 0,
+      walking: runner.walkingNow,
+      expr: runner.stamina < 30 ? 'tired' : (curPace <= p.maxPaceSec + 10 ? 'grit' : 'smile'),
+      tired: runner.stamina < 30 || runner.walkingNow,
+      showAura: runner.photoTimer <= 0 && curPace <= p.maxPaceSec + 5
+    });
+
+    // Front-lane NPC runners
+    for (const cr of crowdRunners) {
+      if (cr.lane > 0 && Math.abs(cr.km - km) < 0.95) {
+        drawChibiCharacter(ctx, cr.style, {
+          x: worldX(cr.km), y: roadY(cr.km) + cr.lane, scale: 0.56,
+          phase: cr.phase, speedRatio: 0.8, nameBadge: cr.badge, badgeColor: cr.badgeColor
+        });
+      }
+    }
+
+    // Speed lines
+    if (runner.photoTimer <= 0 && !runner.walkingNow && curPace <= p.maxPaceSec + 18 && state === 'running') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const lx = ((i * 190 - stats.realSec * 520) % viewW + viewW) % viewW;
+        const ly = 50 + (i * 53) % (viewH * 0.58);
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - 44, ly); ctx.stroke();
+      }
+    }
+
+    // Floating texts
+    ctx.font = 'bold 12.5px sans-serif'; ctx.textAlign = 'center';
+    for (const f of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.fillStyle = '#0f172a'; ctx.fillText(f.text, worldX(f.km) + 1, roadY(f.km) - f.yOff + 1);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, worldX(f.km), roadY(f.km) - f.yOff);
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+
+    for (const c of confetti) {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.fillStyle = c.color; ctx.fillRect(-c.size/2, -c.size/2, c.size, c.size * 0.6);
+      ctx.restore();
+    }
+    ctx.restore();
+    renderRadar();
+  }
+
+  function drawArch(x, fy, label, color) {
+    ctx.fillStyle = color; ctx.fillRect(x - 16, fy - 112, 166, 26);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x - 16, fy - 86, 8, 86); ctx.fillRect(x + 142, fy - 86, 8, 86);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, x + 67, fy - 95); ctx.textAlign = 'left';
+  }
+
+  // 新月橋 (Iconic Twin Asymmetric White Arches, LED lit at dawn!)
+  function drawCrescentBridge(x, baseY, ledGlow) {
+    ctx.save();
+    ctx.strokeStyle = ledGlow ? '#67e8f9' : '#f8fafc';
+    ctx.lineWidth = 7;
+    if (ledGlow) { ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14; }
+    // Larger arch
+    ctx.beginPath();
+    ctx.moveTo(x - 135, baseY);
+    ctx.quadraticCurveTo(x - 45, baseY - 112, x + 45, baseY);
+    ctx.stroke();
+    // Smaller asymmetric arch
+    ctx.strokeStyle = ledGlow ? '#c084fc' : '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(x + 25, baseY);
+    ctx.quadraticCurveTo(x + 88, baseY - 76, x + 150, baseY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Deck & vertical cables
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
+    for (let dx = -105; dx <= 125; dx += 22) {
+      ctx.beginPath(); ctx.moveTo(x + dx, baseY); ctx.lineTo(x + dx, baseY - (dx < 35 ? 50 : 34)); ctx.stroke();
+    }
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(x - 145, baseY - 4, 305, 6);
+    ctx.restore();
+  }
+
+  // 陽光橋 (White single-arch cable-stayed bridge)
+  function drawSunshineBridge(x, baseY) {
+    ctx.save();
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x - 95, baseY); ctx.quadraticCurveTo(x, baseY - 98, x + 95, baseY);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.5;
+    for (let i = -3; i <= 3; i++) {
+      ctx.beginPath(); ctx.moveTo(x + i * 24, baseY); ctx.lineTo(x + i * 16, baseY - 62 + Math.abs(i) * 11); ctx.stroke();
+    }
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x - 110, baseY - 4, 220, 5);
+    ctx.restore();
+  }
+
+  // 碧潭吊橋 + 天鵝船 (Suspension Bridge & Swan Boats!)
+  function drawBitanBridge(x, baseY) {
+    ctx.save();
+    ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 2;
+    ctx.fillRect(x - 110, baseY - 72, 14, 72); ctx.strokeRect(x - 110, baseY - 72, 14, 72);
+    ctx.fillRect(x + 96, baseY - 72, 14, 72); ctx.strokeRect(x + 96, baseY - 72, 14, 72);
+    // Suspension cables
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(x - 103, baseY - 66); ctx.quadraticCurveTo(x, baseY - 16, x + 103, baseY - 66); ctx.stroke();
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.4;
+    for (let dx = -84; dx <= 84; dx += 18) {
+      ctx.beginPath(); ctx.moveTo(x + dx, baseY - 12); ctx.lineTo(x + dx, baseY - 42); ctx.stroke();
+    }
+    ctx.fillStyle = '#78350f'; ctx.fillRect(x - 104, baseY - 14, 208, 6);
+    // Cute white swan boats on Bitan Lake!
+    for (const sx of [x - 36, x + 44]) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(sx, baseY + 12, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + 7, baseY + 4, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function renderRadar() {
+    if (!radarCanvas || !radarCanvas.parentElement) return;
+    const w = radarCanvas.parentElement.clientWidth;
+    const h = radarCanvas.parentElement.clientHeight;
+    if (w < 6 || h < 6) return;
+    radarCtx.clearRect(0, 0, w, h);
+
+    // Elevation profile
+    radarCtx.fillStyle = 'rgba(251,191,36,0.22)';
+    radarCtx.beginPath(); radarCtx.moveTo(0, h);
+    for (let i = 0; i <= 50; i++) {
+      const km = (i / 50) * TOTAL_KM;
+      radarCtx.lineTo((i / 50) * w, h - 2 - (getElevationPx(km) / 85) * (h - 5));
+    }
+    radarCtx.lineTo(w, h); radarCtx.closePath(); radarCtx.fill();
+
+    // 21.1K Bitan Turnaround marker
+    radarCtx.fillStyle = '#2dd4bf';
+    radarCtx.fillRect(w * 0.5 - 1, 0, 2, h);
+
+    // Da-Hong photo spot markers (gold camera dots)
+    for (const spot of dahongSpots) {
+      radarCtx.fillStyle = spot.snapped ? '#64748b' : '#fbbf24';
+      radarCtx.fillRect((spot.km / TOTAL_KM) * w - 1.5, 1, 3, 6);
+    }
+
+    // 4K Water stations
+    for (const st of stations) {
+      radarCtx.fillStyle = st.visited ? '#22c55e' : 'rgba(125,211,252,0.85)';
+      radarCtx.fillRect((st.km / TOTAL_KM) * w - 1, h - 5, 2, 4);
+    }
+
+    // 7 AI pins
+    for (const ai of aiRacers) {
+      const bx = (ai.km / TOTAL_KM) * w;
+      radarCtx.fillStyle = ai.profile.accent;
+      radarCtx.beginPath(); radarCtx.arc(bx, h / 2, 5.5, 0, Math.PI * 2); radarCtx.fill();
+      radarCtx.fillStyle = '#0f172a'; radarCtx.font = 'bold 7.5px sans-serif'; radarCtx.textAlign = 'center';
+      radarCtx.fillText(ai.profile.short, bx, h / 2 + 2.6);
+    }
+
+    // Player pulsing pin
+    const p = getSelectedRunner();
+    const rx = (runner.km / TOTAL_KM) * w;
+    radarCtx.fillStyle = '#a3e635';
+    radarCtx.beginPath(); radarCtx.arc(rx, h / 2, 6.5 + Math.sin(uiPhase) * 0.8, 0, Math.PI * 2); radarCtx.fill();
+    radarCtx.strokeStyle = '#0f172a'; radarCtx.lineWidth = 1.5; radarCtx.stroke();
+    radarCtx.fillStyle = '#0f172a'; radarCtx.font = 'bold 7.5px sans-serif'; radarCtx.textAlign = 'center';
+    radarCtx.fillText(p.short, rx, h / 2 + 2.6);
+  }
+
+  function formatClock(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function formatShort(sec) {
+    return `${String(Math.floor(sec / 60)).padStart(2,'0')}:${String(Math.floor(sec % 60)).padStart(2,'0')}`;
+  }
+  function formatPace(sec) {
+    if (!isFinite(sec) || sec <= 0 || sec > 999) return '--\'--"';
+    const total = Math.round(sec);
+    return `${Math.floor(total / 60)}'${String(total % 60).padStart(2,'0')}"`;
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    try {
+      update(dt);
+      render();
+    } catch (e) {}
+    requestAnimationFrame(loop);
+  }
+
+  function initGame() {
+    buildCharSelectionUI();
+    buildCourse();
+    resizeAll();
+    requestAnimationFrame(loop);
+  }
+  if (document.readyState === 'complete') {
+    initGame();
+  } else {
+    window.addEventListener('load', initGame, { once: true });
+  }
+})();
+</script>
+</body>
+</html>
